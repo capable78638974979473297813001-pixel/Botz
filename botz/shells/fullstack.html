@@ -166,11 +166,43 @@
     .cards article h3 { margin: 0 0 8px; font-size: 20px; }
     .cards article p { margin: 0 0 12px; color: var(--muted); font-size: 14px; }
     body.split .cards { grid-template-columns: 1fr; }
+    .lead {
+      background: var(--card); border: 1px solid var(--line);
+      padding: 28px 32px 24px; margin-bottom: 22px; cursor: pointer;
+    }
+    .lead h3 { margin: 0 0 8px; font-size: 32px; }
+    .lead p { margin: 0 0 14px; color: var(--muted); max-width: 40rem; }
+    .rows { display: grid; gap: 1px; background: var(--line); border: 1px solid var(--line); }
+    .rows article {
+      background: var(--card); padding: 14px 18px; cursor: pointer;
+      display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: center;
+    }
+    .rows article h3 { margin: 0; font-size: 18px; }
+    .rows article p { margin: 0; color: var(--muted); font-size: 13px; }
+    .home-split { display: grid; grid-template-columns: 1.35fr 0.9fr; gap: 28px; align-items: start; }
+    .home-split .side { border: 1px solid var(--line); background: var(--card); padding: 18px 20px; }
+    .home-split .side h3 { margin: 0 0 12px; }
+    .kanban {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 8px;
+    }
+    .kanban .col {
+      background: var(--card); border: 1px solid var(--line); padding: 12px; min-height: 240px;
+    }
+    .kanban .col h4 {
+      margin: 0 0 12px; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted);
+    }
+    .kanban article {
+      background: var(--paper); border: 1px solid var(--line); padding: 12px; margin-bottom: 8px; cursor: pointer;
+    }
+    .kanban article h3 { margin: 0 0 6px; font-size: 16px; }
+    body.stack .lead { border: 0; padding: 8px 0 20px; background: transparent; }
     @media (max-width: 800px) {
       .shell { grid-template-columns: 1fr; }
       aside { border-right: 0; border-bottom: 1px solid var(--line); }
       form.row { grid-template-columns: 1fr; }
       .stats { grid-template-columns: 1fr; }
+      .home-split, .kanban { grid-template-columns: 1fr; }
+      .rows article { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -253,14 +285,18 @@
       persist();
     }
 
-    function screenHome() {
+    function chip(row) {
+      return "<span class='chip " + esc(row.status) + (row.status === primaryStatus ? " good" : "") +
+        "'>" + esc(row.status) + "</span>";
+    }
+    function card(row) {
+      return "<article data-id='" + esc(row.id) + "'><h3 class='serif'>" + esc(row.title) +
+        "</h3><p>" + esc((row.notes || "").slice(0, 90)) + "</p>" + chip(row) + "</article>";
+    }
+    function screenHomeRail() {
       const c = counts();
-      const cards = state.records.slice(0, 6).map(function (row) {
-        return "<article data-id='" + esc(row.id) + "'><h3 class='serif'>" + esc(row.title) +
-          "</h3><p>" + esc((row.notes || "").slice(0, 90)) + "</p>" +
-          "<span class='chip " + esc(row.status) + (row.status === primaryStatus ? " good" : "") +
-          "'>" + esc(row.status) + "</span></article>";
-      }).join("") || "<p class='empty'>No " + esc(plural) + " yet.</p>";
+      const cards = state.records.slice(0, 6).map(card).join("") ||
+        "<p class='empty'>No " + esc(plural) + " yet.</p>";
       return (
         "<div class='stats'>" +
           "<div class='stat'><b>" + c.records + "</b><span>" + esc(plural) + "</span></div>" +
@@ -270,6 +306,68 @@
         "<h3 class='serif'>" + esc(homeLabel) + "</h3>" +
         "<div class='cards'>" + cards + "</div>"
       );
+    }
+    function screenHomeTop() {
+      const first = state.records[0];
+      const rest = state.records.slice(1, 6);
+      const lead = first
+        ? "<article class='lead' data-id='" + esc(first.id) + "'><h3 class='serif'>" +
+          esc(first.title) + "</h3><p>" + esc(first.notes || "") + "</p>" + chip(first) + "</article>"
+        : "<p class='empty'>No " + esc(plural) + " yet.</p>";
+      const rows = rest.map(function (row) {
+        return "<article data-id='" + esc(row.id) + "'><h3 class='serif'>" + esc(row.title) +
+          "</h3><p>" + esc((row.notes || "").slice(0, 70)) + "</p>" + chip(row) + "</article>";
+      }).join("");
+      return lead + (rows ? "<div class='rows'>" + rows + "</div>" : "");
+    }
+    function screenHomeSplit() {
+      const list = state.records.slice(0, 7).map(function (row) {
+        return "<article data-id='" + esc(row.id) + "'><h3 class='serif'>" + esc(row.title) +
+          "</h3><p>" + esc(row.owner) + "</p>" + chip(row) + "</article>";
+      }).join("") || "<p class='empty'>No " + esc(plural) + " yet.</p>";
+      const people = state.people.slice(0, 4).map(function (person) {
+        return "<p><strong>" + esc(person.name) + "</strong> · " + esc(person.role) + "</p>";
+      }).join("");
+      const acts = state.activity.slice(0, 4).map(function (item) {
+        return "<p class='empty'>" + esc(item.text) + "</p>";
+      }).join("");
+      return (
+        "<div class='home-split'>" +
+          "<div><h3 class='serif'>" + esc(homeLabel) + "</h3><div class='rows'>" + list + "</div></div>" +
+          "<div class='side'><h3 class='serif'>People</h3>" + people +
+          "<h3 class='serif'>Activity</h3>" + acts + "</div>" +
+        "</div>"
+      );
+    }
+    function screenHomeStack() {
+      const first = state.records[0];
+      const rest = state.records.slice(1);
+      const lead = first
+        ? "<article class='lead' data-id='" + esc(first.id) + "'><p class='empty'>" + esc(homeLabel) +
+          "</p><h3 class='serif'>" + esc(first.title) + "</h3><p>" + esc(first.notes || "") + "</p>" +
+          chip(first) + "</article>"
+        : "<p class='empty'>No " + esc(plural) + " yet.</p>";
+      const rows = rest.map(function (row) {
+        return "<article data-id='" + esc(row.id) + "'><h3 class='serif'>" + esc(row.title) +
+          "</h3><p>" + esc(row.owner) + "</p>" + chip(row) + "</article>";
+      }).join("");
+      return lead + (rows ? "<div class='rows'>" + rows + "</div>" : "");
+    }
+    function screenHomeBoard() {
+      const cols = (statuses.slice(0, 3)).map(function (st) {
+        const items = state.records.filter(function (row) { return row.status === st; }).map(card).join("") ||
+          "<p class='empty'>Empty</p>";
+        return "<div class='col'><h4>" + esc(st) + "</h4>" + items + "</div>";
+      }).join("");
+      return "<div class='kanban'>" + cols + "</div>";
+    }
+    function screenHome() {
+      const layout = P.layout || "rail";
+      if (layout === "top") return screenHomeTop();
+      if (layout === "split") return screenHomeSplit();
+      if (layout === "stack") return screenHomeStack();
+      if (layout === "board") return screenHomeBoard();
+      return screenHomeRail();
     }
     function screenRecords() {
       const rows = filtered();
@@ -368,8 +466,8 @@
     function bindScreen(name) {
       const root = document.getElementById("screen");
       if (name === "home") {
-        root.querySelectorAll(".cards article").forEach(function (card) {
-          card.addEventListener("click", function () { go(detailSlug + "/" + card.dataset.id); });
+        root.querySelectorAll("[data-id]").forEach(function (node) {
+          node.addEventListener("click", function () { go(detailSlug + "/" + node.dataset.id); });
         });
       }
       if (name === listSlug) {

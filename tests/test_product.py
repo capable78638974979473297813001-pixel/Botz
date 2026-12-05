@@ -46,6 +46,12 @@ def test_layouts_are_distinct():
     seen = {derive_product(f"unique product seed {n}").get("layout") for n in range(40)}
     assert len(seen) >= 3
     assert seen <= set(LAYOUTS)
+    assert "function screenHomeBoard" in shell
+    assert "class='kanban'" in shell
+    assert "class='home-split'" in shell
+    assert "class='lead'" in shell
+    assert "function screenHomeTop" in shell
+    assert "function screenHomeStack" in shell
 
 
 def test_fallback_is_unique_and_not_a_kit():
