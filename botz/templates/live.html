@@ -1,184 +1,273 @@
-<!DOCTYPE html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{{ app.title or "Preview" }} · Botz</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="/static/style.css" />
-  </head>
-  <body class="studio-root">
-    <header class="studio-bar">
-      <a class="brand" href="/">Botz</a>
-      <h1 class="title">{{ app.title or "Untitled" }}</h1>
-      <nav class="tabs" aria-label="View">
-        <span class="on">Preview</span>
-        <a href="/apps/{{ app.id }}">Files</a>
-      </nav>
-      <span class="grow" style="flex:1"></span>
-      <button type="button" class="ghost" id="share">Share</button>
-    </header>
-
-    <div class="studio-stage">
-      <aside class="chat">
-        <div class="chat-log" id="chat-log">
-          <ol class="transcript" id="transcript">
-            <li class="from-user">
-              <p>{{ app.prompt }}</p>
-            </li>
-          </ol>
-        </div>
-        <form class="dock" id="dock">
-          <button type="button" class="mic" id="mic" aria-label="Talk">Talk</button>
-          <textarea id="prompt" name="prompt" rows="2" aria-label="Prompt" placeholder=""></textarea>
-          <button class="send" type="submit" aria-label="Send">→</button>
-        </form>
-        <p class="voice-status" id="voice-status"></p>
-      </aside>
-      <section class="preview-col">
-        <div class="preview-tools">
-          <button type="button" id="device-desktop" class="on">Desktop</button>
-          <button type="button" id="device-phone">Phone</button>
-          <button type="button" id="refresh">Refresh</button>
-          <a href="/apps/{{ app.id }}/preview" target="_blank" rel="noopener">Open</a>
-        </div>
-        <div class="canvas-frame" id="frame-wrap">
-          <iframe class="live-frame" title="Preview" src="/apps/{{ app.id }}/preview" sandbox="allow-scripts allow-forms allow-modals allow-popups" referrerpolicy="no-referrer"></iframe>
-        </div>
-      </section>
+{% extends "studio.html" %}
+{% block title %}{{ app.title or "Group" }} · Botz{% endblock %}
+{% block workspace %}
+<header class="chat-head">
+  <span class="face-stack" aria-hidden="true">
+    {% for bot in crew.roster[:4] %}
+    <span class="face sm {{ bot.face.shape }}" style="--face: {{ bot.face.color }}"></span>
+    {% endfor %}
+  </span>
+  <div>
+    <h1>{{ app.title or "Group" }}</h1>
+    <div class="sub">{{ crew.roster|length }} bots</div>
+  </div>
+  <span class="grow"></span>
+  <nav class="head-actions">
+    <a href="/apps/{{ app.id }}">Computer</a>
+    <button type="button" class="ghost" id="share">Share</button>
+  </nav>
+</header>
+<div class="studio-stage">
+  <section class="chat">
+    <div class="chat-log" id="chat-log">
+      <ol class="transcript" id="transcript">
+        <li class="from-user">
+          <p>{{ app.prompt }}</p>
+        </li>
+        {% for msg in crew.messages or [] %}
+          {% if msg.role == "user" and msg.content == app.prompt %}
+          {% elif msg.role == "user" %}
+          <li class="from-user"><p>{{ msg.content }}</p></li>
+          {% elif msg.path %}
+          <li>
+            {% set face = faces_by_id.get(msg.agent_id) %}
+            <span class="face sm {{ (face.shape if face else 'circle') }}" style="--face: {{ face.color if face else '#6B5344' }}"></span>
+            <div class="event">
+              <div class="who-line"><b>{{ msg.name or msg.role }}</b><em>{{ msg.role }}</em></div>
+              <span>{{ msg.write or "wrote" }} <code>{{ msg.path }}</code></span>
+            </div>
+          </li>
+          {% else %}
+          <li>
+            {% set face = faces_by_id.get(msg.agent_id) %}
+            <span class="face sm {{ (face.shape if face else 'circle') }}" style="--face: {{ face.color if face else '#6B5344' }}"></span>
+            <div>
+              <div class="who-line"><b>{{ msg.name or msg.role }}</b><em>{{ msg.role }}</em></div>
+              <p>{{ (msg.content or "")[:400] }}</p>
+            </div>
+          </li>
+          {% endif %}
+        {% endfor %}
+      </ol>
     </div>
+    <div class="composer-wrap">
+      {% if error %}<p class="notice">{{ error }}</p>{% endif %}
+      <form class="dock" id="dock">
+        <button type="button" class="mic" id="mic" aria-label="Talk">Talk</button>
+        <textarea id="prompt" name="prompt" rows="2" aria-label="Message"></textarea>
+        <button class="send" type="submit" aria-label="Send">↑</button>
+      </form>
+      <p class="voice-status" id="voice-status"></p>
+    </div>
+  </section>
+  <aside class="computer preview-col">
+    <div class="computer-bar">
+      <button type="button" class="on" id="tab-files">Files</button>
+      <button type="button" id="tab-preview">Preview</button>
+      <span id="preview-tools" hidden>
+        <button type="button" id="device-desktop" class="on">Desktop</button>
+        <button type="button" id="device-phone">Phone</button>
+        <button type="button" id="refresh">Refresh</button>
+        <a href="/apps/{{ app.id }}/preview" target="_blank" rel="noopener">Open</a>
+      </span>
+    </div>
+    <div class="computer-body" id="files-pane">
+      {% if crew.locks %}
+      <ul class="lock-list">
+        {% for lock in crew.locks %}
+        <li>
+          <code>{{ lock.path }}</code>
+          <span class="held">{{ lock.holder_name or lock.holder_id }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+      <ul class="file-list">
+        {% for file in crew.files %}
+        <li>
+          <code>{{ file.path }}</code>
+          <span class="muted">{{ file.updated_by or "" }}</span>
+        </li>
+        {% else %}
+        <li><span class="muted">No files yet</span></li>
+        {% endfor %}
+      </ul>
+    </div>
+    <div class="canvas-frame" id="frame-wrap" hidden>
+      <iframe class="live-frame" title="Preview" src="/apps/{{ app.id }}/preview" sandbox="allow-scripts allow-forms allow-modals allow-popups" referrerpolicy="no-referrer"></iframe>
+    </div>
+  </aside>
+</div>
+<script>
+  const appId = {{ app.id | tojson }};
+  const faces = {{ faces_by_id | tojson }};
+  const frame = document.querySelector(".live-frame");
+  const wrap = document.getElementById("frame-wrap");
+  const filesPane = document.getElementById("files-pane");
+  const status = document.getElementById("voice-status");
+  const prompt = document.getElementById("prompt");
 
-    <script>
-      const appId = {{ app.id | tojson }};
-      const frame = document.querySelector(".live-frame");
-      const wrap = document.getElementById("frame-wrap");
-      const status = document.getElementById("voice-status");
-      const prompt = document.getElementById("prompt");
+  const previewTools = document.getElementById("preview-tools");
+  document.getElementById("tab-files").addEventListener("click", function () {
+    filesPane.hidden = false;
+    wrap.hidden = true;
+    previewTools.hidden = true;
+    this.classList.add("on");
+    document.getElementById("tab-preview").classList.remove("on");
+  });
+  document.getElementById("tab-preview").addEventListener("click", function () {
+    filesPane.hidden = true;
+    wrap.hidden = false;
+    previewTools.hidden = false;
+    this.classList.add("on");
+    document.getElementById("tab-files").classList.remove("on");
+  });
+  document.getElementById("refresh").addEventListener("click", function () {
+    reloadPreview();
+  });
+  document.getElementById("device-desktop").addEventListener("click", function () {
+    wrap.classList.remove("phone");
+    this.classList.add("on");
+    document.getElementById("device-phone").classList.remove("on");
+  });
+  document.getElementById("device-phone").addEventListener("click", function () {
+    wrap.classList.add("phone");
+    this.classList.add("on");
+    document.getElementById("device-desktop").classList.remove("on");
+  });
 
-      document.getElementById("refresh").addEventListener("click", function () {
-        reloadPreview();
-      });
-      document.getElementById("device-desktop").addEventListener("click", function () {
-        wrap.classList.remove("phone");
-        this.classList.add("on");
-        document.getElementById("device-phone").classList.remove("on");
-      });
-      document.getElementById("device-phone").addEventListener("click", function () {
-        wrap.classList.add("phone");
-        this.classList.add("on");
-        document.getElementById("device-desktop").classList.remove("on");
-      });
+  function speakPlaylist(lines) {
+    if (!window.speechSynthesis || !lines || !lines.length) return;
+    window.speechSynthesis.cancel();
+    lines.forEach(function (line, index) {
+      const utter = new SpeechSynthesisUtterance(line);
+      utter.rate = 1.02;
+      utter.pitch = 0.82 + (index % 5) * 0.14;
+      window.speechSynthesis.speak(utter);
+    });
+  }
 
-      function speakPlaylist(lines) {
-        if (!window.speechSynthesis || !lines || !lines.length) return;
-        window.speechSynthesis.cancel();
-        lines.forEach(function (line, index) {
-          const utter = new SpeechSynthesisUtterance(line);
-          utter.rate = 1.02;
-          utter.pitch = 0.82 + (index % 5) * 0.14;
-          window.speechSynthesis.speak(utter);
-        });
-      }
+  function addBubble(role, text, agentId, name) {
+    const list = document.getElementById("transcript");
+    const item = document.createElement("li");
+    if (role === "user") {
+      item.className = "from-user";
+      item.innerHTML = "<p></p>";
+      item.querySelector("p").textContent = text;
+    } else if (role === "note") {
+      item.className = "from-note";
+      item.textContent = text;
+    } else {
+      const face = (faces && agentId && faces[agentId]) || { shape: "circle", color: "#6B5344" };
+      const faceEl = document.createElement("span");
+      faceEl.className = "face sm " + face.shape;
+      faceEl.style.setProperty("--face", face.color);
+      const body = document.createElement("div");
+      const who = document.createElement("div");
+      who.className = "who-line";
+      who.innerHTML = "<b></b><em></em>";
+      who.querySelector("b").textContent = name || role;
+      who.querySelector("em").textContent = role;
+      const p = document.createElement("p");
+      p.textContent = text;
+      body.appendChild(who);
+      body.appendChild(p);
+      item.appendChild(faceEl);
+      item.appendChild(body);
+    }
+    list.appendChild(item);
+    list.parentElement.scrollTop = list.parentElement.scrollHeight;
+  }
 
-      function addBubble(role, text) {
-        const list = document.getElementById("transcript");
-        const item = document.createElement("li");
-        if (role === "user") item.className = "from-user";
-        if (role === "note") item.className = "from-note";
-        item.innerHTML = (role === "user" || role === "note" ? "" : "<span class='badge role-" + role + "'>" + role + "</span>") +
-          "<p></p>";
-        item.querySelector("p").textContent = text;
-        list.appendChild(item);
-        list.parentElement.scrollTop = list.parentElement.scrollHeight;
-      }
+  function reloadPreview() {
+    frame.src = "/apps/" + appId + "/preview?r=" + Date.now();
+  }
 
-      function reloadPreview() {
-        frame.src = "/apps/" + appId + "/preview?r=" + Date.now();
-      }
+  async function groupTalk(transcript) {
+    status.textContent = "Listening…";
+    const response = await fetch("/api/apps/" + appId + "/talk", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ transcript: transcript, mode: "group" })
+    });
+    const body = await response.json();
+    if (!response.ok) {
+      status.textContent = body.detail || "Voice failed.";
+      return;
+    }
+    (body.replies || []).forEach(function (item) {
+      addBubble(item.role || "crew", (item.spoken || item.content || "").slice(0, 220), item.agent_id, item.name);
+    });
+    status.textContent = "";
+    if (body.applied_edit) reloadPreview();
+    speakPlaylist(body.spoken_playlist || []);
+  }
 
-      async function groupTalk(transcript) {
-        status.textContent = "Listening…";
-        const response = await fetch("/api/apps/" + appId + "/talk", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ transcript: transcript, mode: "group" })
-        });
-        const body = await response.json();
-        if (!response.ok) {
-          status.textContent = body.detail || "Voice failed.";
-          return;
-        }
-        (body.replies || []).forEach(function (item) {
-          addBubble(item.role || "crew", (item.content || "").slice(0, 220));
-        });
-        status.textContent = "";
-        if (body.applied_edit) reloadPreview();
-        speakPlaylist(body.spoken_playlist || []);
-      }
+  async function applyEdit(text) {
+    addBubble("user", text);
+    status.textContent = "Updating…";
+    const response = await fetch("/api/apps/" + appId + "/edits", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ prompt: text })
+    });
+    const body = await response.json();
+    if (!response.ok) {
+      status.textContent = body.detail || "Edit failed.";
+      return;
+    }
+    addBubble("note", "Updated.");
+    status.textContent = "";
+    reloadPreview();
+  }
 
-      async function applyEdit(text) {
-        addBubble("user", text);
-        status.textContent = "Updating…";
-        const response = await fetch("/api/apps/" + appId + "/edits", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ prompt: text })
-        });
-        const body = await response.json();
-        if (!response.ok) {
-          status.textContent = body.detail || "Edit failed.";
-          return;
-        }
-        addBubble("note", "Updated.");
-        status.textContent = "";
-        reloadPreview();
-      }
+  document.getElementById("dock").addEventListener("submit", async function (event) {
+    event.preventDefault();
+    const text = prompt.value.trim();
+    if (!text) return;
+    prompt.value = "";
+    if (text.indexOf("@") === 0 || text.indexOf("/talk") === 0) {
+      await groupTalk(text.replace(/^\/talk\s*/, ""));
+      return;
+    }
+    await applyEdit(text);
+  });
 
-      document.getElementById("dock").addEventListener("submit", async function (event) {
-        event.preventDefault();
-        const text = prompt.value.trim();
-        if (!text) return;
-        prompt.value = "";
-        await applyEdit(text);
-      });
+  prompt.addEventListener("keydown", function (event) {
+    if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
+      document.getElementById("dock").requestSubmit();
+    }
+  });
 
-      prompt.addEventListener("keydown", function (event) {
-        if (event.key === "Enter" && !event.shiftKey) {
-          event.preventDefault();
-          document.getElementById("dock").requestSubmit();
-        }
-      });
+  const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const mic = document.getElementById("mic");
+  if (Speech) {
+    const rec = new Speech();
+    rec.lang = "en-US";
+    rec.interimResults = false;
+    rec.onresult = function (event) {
+      const text = event.results[0][0].transcript;
+      prompt.value = text;
+      groupTalk(text);
+    };
+    rec.onerror = function () { status.textContent = "Type instead."; };
+    mic.addEventListener("click", function () {
+      status.textContent = "Listening…";
+      rec.start();
+    });
+  } else {
+    mic.addEventListener("click", function () {
+      status.textContent = "Type instead.";
+    });
+  }
 
-      const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
-      const mic = document.getElementById("mic");
-      if (Speech) {
-        const rec = new Speech();
-        rec.lang = "en-US";
-        rec.interimResults = false;
-        rec.onresult = function (event) {
-          const text = event.results[0][0].transcript;
-          prompt.value = text;
-          groupTalk(text);
-        };
-        rec.onerror = function () { status.textContent = "Type instead."; };
-        mic.addEventListener("click", function () {
-          status.textContent = "Listening…";
-          rec.start();
-        });
-      } else {
-        mic.addEventListener("click", function () {
-          status.textContent = "Type instead.";
-        });
-      }
-
-      document.getElementById("share").addEventListener("click", async function () {
-        const response = await fetch("/api/apps/" + appId + "/share", { method: "POST" });
-        const body = await response.json();
-        const url = location.origin + body.share_url;
-        await navigator.clipboard.writeText(url);
-        status.textContent = "Copied.";
-      });
-    </script>
-  </body>
-</html>
+  document.getElementById("share").addEventListener("click", async function () {
+    const response = await fetch("/api/apps/" + appId + "/share", { method: "POST" });
+    const body = await response.json();
+    const url = location.origin + body.share_url;
+    await navigator.clipboard.writeText(url);
+    status.textContent = "Copied.";
+  });
+</script>
+{% endblock %}

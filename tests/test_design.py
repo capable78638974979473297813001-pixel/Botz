@@ -37,19 +37,20 @@ def test_graph_stores_ui_contract_on_app(client, stub_llm):
     assert "UI SKILL" in (spec.get("ui_contract") or "")
 
 
-def test_product_chrome_is_light_cream():
+def test_product_chrome_is_light_messaging_shell():
     css = Path("botz/static/style.css").read_text(encoding="utf-8")
-    assert "--paper: #FFF8EE" in css
-    assert "--sun: #FFE9C8" in css
-    assert "#0f1419" not in css
-    assert TOKENS["paper"].lower() == "#fff8ee"
-    assert "Product chrome is light, warm, and airy" in " ".join(DESIGN_RULES)
+    assert "--paper: #F4F4F1" in css
+    assert "[data-theme=\"dark\"]" in css
+    assert TOKENS["paper"].lower() == "#f4f4f1"
     assert "never App/API/Data demo tabs" in " ".join(DESIGN_RULES)
-    assert "grid-template-columns: 300px minmax(0, 1fr)" in css
-    assert "grid-template-rows: 44px 1fr" in css
+    assert "grid-template-columns: var(--sidebar-w) minmax(0, 1fr)" in css
     assert "from-note" in css
     assert "files-stage" in css
+    assert ".face" in css
+    assert ".roster" not in css or ".row" in css
     assert "dark-brooding" in FORBIDDEN_UI
+    assert "#FFF8EE" not in css
+    assert "Nunito" not in css
 
 
 def test_builder_prompt_names_layout():

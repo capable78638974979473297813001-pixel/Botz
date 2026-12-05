@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block body_class %}studio{% endblock %}
+{% block chrome %}{% endblock %}
+{% block content %}
+<div class="app-shell">
+  {% include "_sidebar.html" %}
+  <div class="workspace">
+    {% block workspace %}{% endblock %}
+  </div>
+</div>
+{% endblock %}

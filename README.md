@@ -1,8 +1,8 @@
 # Botz
 
-Full-stack apps on [LangGraph](https://github.com/langchain-ai/langgraph), using [OpenRouter](https://openrouter.ai). Hosted on Render.
+Multi-agent coordination on [LangGraph](https://github.com/langchain-ai/langgraph), using [OpenRouter](https://openrouter.ai). Hosted on Render.
 
-A paid plan, one prompt, and a role-bound crew writes **backend + frontend + data** — unique to the prompt, never a habit/studio/inventory kit. You land **inside** the app. Type a change, or talk to every bot at once. Exclusive file locks. Light, warm product chrome: prompt-first home, chat beside a live preview canvas, prompt dock.
+Roster of bots, 1:1 threads, group chats, tools, and exclusive file locks. Role stickiness is enforced in the domain.
 
 ## Plans (USD/month)
 

@@ -160,8 +160,8 @@ def test_home_html_logged_out(client):
     response = client.get("/")
     assert response.status_code == 200
     assert "Create account" in response.text
-    assert "What should we make?" in response.text
-    assert "composer" in response.text
+    assert "Sign in" in response.text
+    assert "What should we make?" not in response.text
     assert "Free" not in response.text
     lowered = response.text.lower()
     for phrase in (
@@ -170,6 +170,9 @@ def test_home_html_logged_out(client):
         "paid full-stack",
         "no free tier",
         "describe an app",
+        "grok",
+        "teammate",
+        "lovable",
     ):
         assert phrase not in lowered
 
@@ -197,8 +200,10 @@ def test_html_signup_picks_plan_and_builds(client, stub_llm):
     assert created.status_code == 303
     home = client.get("/")
     assert home.status_code == 200
-    assert "What should we make?" in home.text
-    assert 'id="building"' in home.text
+    assert "What should we make?" not in home.text
+    assert "New Bot" in home.text
+    assert "New group" in home.text
+    assert "Bots" in home.text
     assert "Building…" not in home.text
     built = client.post(
         "/apps",
@@ -254,7 +259,7 @@ def test_generated_app_is_deep_fullstack(client, stub_llm):
     files = client.get(f"/apps/{created.json()['id']}")
     assert files.status_code == 200
     assert "files-stage" in files.text
-    assert "studio-bar" in files.text
+    assert "chat-head" in files.text
     assert "Crew" not in files.text
     assert "Building…" not in files.text
     assert "index.html" in files.text
@@ -301,7 +306,7 @@ def test_signed_in_user_survives_empty_database(client, stub_llm):
         conn.execute("DELETE FROM users")
     home = client.get("/")
     assert home.status_code == 200
-    assert "What should we make?" in home.text
+    assert "New Bot" in home.text
     built = client.post(
         "/apps",
         data={"prompt": "A bakery preorder board.", "model_id": DEFAULT_MODEL},

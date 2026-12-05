@@ -1,3 +1,3 @@
-"""Botz — full-stack apps on LangGraph, using OpenRouter."""
+"""Botz — multi-agent coordination studio on LangGraph, using OpenRouter."""
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"

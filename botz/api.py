@@ -23,6 +23,7 @@ from botz.auth import (
 )
 from botz.brand import BRAND_KITS, apply_brand_html, brand_css, kit_by_id, kit_json
 from botz.builder import build_app, edit_app, talk_to_crew
+from botz.chrome import attention_for, face_for
 from botz.config import DEFAULT_MODEL, ConfigError
 from botz.domain import (
     AuthError,
@@ -34,6 +35,7 @@ from botz.domain import (
 )
 from botz.graph import run_agent_task
 from botz.plans import (
+    FULL_ROSTER,
     PLAN_ORDER,
     PLANS,
     assert_can_create_bot,
@@ -45,12 +47,13 @@ from botz.plans import (
     plan_payload,
     user_public,
 )
+from botz.roles import ROLE_FILES
 from botz import store
 
 ROOT = Path(__file__).parent
 templates = Jinja2Templates(directory=str(ROOT / "templates"))
 
-app = FastAPI(title="Botz", version="0.2.0")
+app = FastAPI(title="Botz", version="0.3.0")
 app.mount("/static", StaticFiles(directory=str(ROOT / "static")), name="static")
 
 
@@ -247,6 +250,73 @@ def _base_ctx(request: Request, user: User | None, **extra):
     }
     ctx.update(extra)
     return ctx
+
+
+def _studio_ctx(request: Request, user: User, **extra):
+    plan = get_plan(user.plan)
+    agents = store.list_agents(user.id)
+    apps = store.list_apps(user.id)
+    tasks = store.list_tasks(user_id=user.id)
+    by_agent: dict[str, list] = {}
+    for task in tasks:
+        by_agent.setdefault(task.agent_id, []).append(task)
+    roster = []
+    for agent in agents:
+        roster.append(
+            {
+                **_agent_payload(agent),
+                "face": face_for(agent.id),
+                "attention": attention_for(by_agent.get(agent.id, [])),
+            }
+        )
+    groups = []
+    for app_row in apps:
+        payload = _app_payload(app_row, user.id)
+        faces = [face_for(item["id"]) for item in payload["agents"][:6]]
+        groups.append(
+            {
+                "id": app_row.id,
+                "title": app_row.title or (app_row.prompt or "")[:40],
+                "status": app_row.status,
+                "faces": faces,
+                "count": len(payload["agents"]),
+            }
+        )
+    return _base_ctx(
+        request,
+        user,
+        plan=plan,
+        apps=apps,
+        agents=agents,
+        roster=roster,
+        groups=groups,
+        models=models_for_plan(plan),
+        default_model=DEFAULT_MODEL,
+        can_choose_any_model=can_choose_any_model(plan),
+        bot_count=store.count_agents(user.id),
+        builds=store.count_apps_this_month(user.id),
+        roles=FULL_ROSTER,
+        owned_by_role=ROLE_FILES,
+        **extra,
+    )
+
+
+def _decorate_crew(crew: dict) -> tuple[dict, dict[str, dict]]:
+    faces_by_id: dict[str, dict] = {}
+    roster = []
+    for agent in crew.get("roster") or []:
+        face = face_for(agent["id"])
+        faces_by_id[agent["id"]] = face
+        roster.append({**agent, "face": face})
+    names = {item["id"]: item["name"] for item in roster}
+    locks = []
+    for lock in crew.get("locks") or []:
+        locks.append({**lock, "holder_name": names.get(lock["holder_id"], lock["holder_id"])})
+    files = []
+    for item in crew.get("files") or []:
+        writer = item.get("updated_by")
+        files.append({**item, "updated_by": names.get(writer, "") if writer else ""})
+    return {**crew, "roster": roster, "locks": locks, "files": files}, faces_by_id
 
 
 def _signup_user(email: str, password: str, plan_id: str) -> User:
@@ -637,22 +707,10 @@ def home(request: Request):
         return templates.TemplateResponse(
             request, "landing.html", _base_ctx(request, None)
         )
-    plan = get_plan(user.plan)
     return templates.TemplateResponse(
         request,
         "builder.html",
-        _base_ctx(
-            request,
-            user,
-            plan=plan,
-            apps=store.list_apps(user.id),
-            agents=store.list_agents(user.id),
-            models=models_for_plan(plan),
-            default_model=DEFAULT_MODEL,
-            can_choose_any_model=can_choose_any_model(plan),
-            bot_count=store.count_agents(user.id),
-            builds=store.count_apps_this_month(user.id),
-        ),
+        _studio_ctx(request, user),
     )
 
 
@@ -811,11 +869,12 @@ def app_page(request: Request, app_id: str):
     except NotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     payload = _app_payload(app_row, user.id)
+    crew, _faces = _decorate_crew(_crew_payload(app_row, user))
     stages = (payload["spec"] or {}).get("stages") or []
     return templates.TemplateResponse(
         request,
         "app.html",
-        _base_ctx(
+        _studio_ctx(
             request,
             user,
             app=app_row,
@@ -823,7 +882,9 @@ def app_page(request: Request, app_id: str):
             stages=stages,
             pipeline=("planned", "spawned", "built", "assembled"),
             files=payload.get("files") or [],
+            locks=crew.get("locks") or [],
             messages=(payload["spec"] or {}).get("messages") or [],
+            current_group=app_row.id,
         ),
     )
 
@@ -838,11 +899,18 @@ def live_app(request: Request, app_id: str):
         app_row = _owned_app(user, app_id)
     except NotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
-    crew = _crew_payload(app_row, user)
+    crew, faces_by_id = _decorate_crew(_crew_payload(app_row, user))
     return templates.TemplateResponse(
         request,
         "live.html",
-        _base_ctx(request, user, app=app_row, crew=crew),
+        _studio_ctx(
+            request,
+            user,
+            app=app_row,
+            crew=crew,
+            faces_by_id=faces_by_id,
+            current_group=app_row.id,
+        ),
     )
 
 
@@ -902,6 +970,51 @@ def app_preview(request: Request, app_id: str):
     return _sandboxed_preview(html)
 
 
+@app.post("/agents")
+def create_agent_form(
+    request: Request,
+    name: str = Form(),
+    role: str = Form(default="builder"),
+    instructions: str = Form(default=""),
+    model_id: str = Form(default=DEFAULT_MODEL),
+):
+    user = _optional_user(request)
+    if user is None:
+        return RedirectResponse("/signin", status_code=303)
+    try:
+        plan = get_plan(user.plan)
+        chosen_role = assert_role_allowed(plan, role)
+        chosen_model = assert_model_allowed(plan, model_id)
+        assert_can_create_bot(plan, store.count_agents(user.id))
+        role_obj = next((item for item in FULL_ROSTER if item.id == chosen_role), None)
+        text = (instructions or "").strip() or (
+            role_obj.instructions if role_obj else f"You are {name.strip()}, the {chosen_role}."
+        )
+        agent = store.create_agent(
+            user.id, name, text, chosen_model, role=chosen_role
+        )
+    except (
+        PlanLimitError,
+        DuplicateAgentError,
+        ValueError,
+        NotFoundError,
+    ) as exc:
+        return _redirect_error("/", exc)
+    return RedirectResponse(f"/agents/{agent.id}", status_code=303)
+
+
+@app.get("/tools", response_class=HTMLResponse)
+def tools_page(request: Request):
+    maybe = _html_user_or_redirect(request)
+    if isinstance(maybe, RedirectResponse):
+        return maybe
+    return templates.TemplateResponse(
+        request,
+        "tools.html",
+        _studio_ctx(request, maybe, current_tools=True),
+    )
+
+
 @app.get("/agents/{agent_id}", response_class=HTMLResponse)
 def agent_page(request: Request, agent_id: str):
     maybe = _html_user_or_redirect(request)
@@ -915,11 +1028,14 @@ def agent_page(request: Request, agent_id: str):
     return templates.TemplateResponse(
         request,
         "agent.html",
-        _base_ctx(
+        _studio_ctx(
             request,
             user,
             agent=agent,
+            agent_face=face_for(agent.id),
             tasks=store.list_tasks(agent.id),
+            owned_paths=ROLE_FILES.get(agent.role, ()),
+            current_bot=agent.id,
         ),
     )
 
@@ -951,7 +1067,14 @@ def task_page(request: Request, task_id: str):
     return templates.TemplateResponse(
         request,
         "task.html",
-        _base_ctx(request, user, task=task, agent=agent),
+        _studio_ctx(
+            request,
+            user,
+            task=task,
+            agent=agent,
+            agent_face=face_for(agent.id),
+            current_bot=agent.id,
+        ),
     )
 
 

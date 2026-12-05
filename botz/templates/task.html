@@ -1,14 +1,19 @@
-{% extends "base.html" %}
-{% block title %}Task · Botz{% endblock %}
-{% block content %}
-<p class="crumb">
-  <a href="/">Home</a> /
-  <a href="/agents/{{ agent.id }}">{{ agent.name }}</a> /
-  task
-</p>
-<section class="card">
-  <h1>{{ agent.name }}</h1>
-  <p class="pill">{{ agent.model_id }} · {{ task.status }}</p>
+{% extends "studio.html" %}
+{% block title %}{{ agent.name }} · Botz{% endblock %}
+{% block workspace %}
+<header class="chat-head">
+  <span class="face {{ agent_face.shape }}" style="--face: {{ agent_face.color }}"></span>
+  <div>
+    <h1>{{ agent.name }}</h1>
+    <div class="sub">{{ task.status }}</div>
+  </div>
+  <span class="grow"></span>
+  <nav class="head-actions">
+    <a href="/agents/{{ agent.id }}">Chat</a>
+  </nav>
+</header>
+<section class="files-stage">
+  <p class="muted">{{ agent.model_id }}</p>
   <h2>Prompt</h2>
   <pre class="role">{{ task.prompt }}</pre>
   {% if task.status != "completed" %}
@@ -22,7 +27,7 @@
   {% endif %}
   {% if task.error %}
   <h2>Error</h2>
-  <pre class="result error-text">{{ task.error }}</pre>
+  <pre class="result">{{ task.error }}</pre>
   {% endif %}
 </section>
 {% endblock %}

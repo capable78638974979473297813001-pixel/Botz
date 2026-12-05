@@ -1,36 +1,62 @@
-{% extends "base.html" %}
+{% extends "studio.html" %}
 {% block title %}{{ agent.name }} · Botz{% endblock %}
-{% block content %}
-<p class="crumb"><a href="/">Home</a> / {{ agent.name }}</p>
-<section class="grid">
-  <div class="card">
+{% block workspace %}
+<header class="chat-head">
+  <span class="face {{ agent_face.shape }} lg" style="--face: {{ agent_face.color }}"></span>
+  <div>
     <h1>{{ agent.name }}</h1>
-    <p class="pill">{{ agent.role }} · {{ agent.model_id }}</p>
-    <h2>Instructions</h2>
-    <pre class="role">{{ agent.instructions }}</pre>
-    <h2>New task</h2>
-    <form method="post" action="/agents/{{ agent.id }}/tasks">
-      <label>
-        Task
-        <textarea name="prompt" required rows="5" aria-label="Task" placeholder=""></textarea>
-      </label>
-      <button type="submit">Create task</button>
-    </form>
+    <div class="sub">{{ agent.role }}</div>
   </div>
-  <div class="card">
-    <h1>Tasks</h1>
-    {% if tasks %}
-    <ul class="list">
-      {% for task in tasks %}
-      <li>
-        <a href="/tasks/{{ task.id }}">{{ task.prompt[:80] }}{% if task.prompt|length > 80 %}…{% endif %}</a>
-        <span class="status {{ task.status }}">{{ task.status }}</span>
-      </li>
-      {% endfor %}
-    </ul>
-    {% else %}
-    <p class="muted">No tasks yet.</p>
-    {% endif %}
-  </div>
-</section>
+  <span class="grow"></span>
+</header>
+<div class="studio-stage">
+  <section class="chat">
+    <div class="chat-log">
+      <ol class="transcript">
+        {% for task in tasks|reverse %}
+        <li class="from-user">
+          <p>{{ task.prompt }}</p>
+        </li>
+        {% if task.result %}
+        <li>
+          <span class="face sm {{ agent_face.shape }}" style="--face: {{ agent_face.color }}"></span>
+          <div>
+            <div class="who-line"><b>{{ agent.name }}</b><em>{{ agent.role }}</em></div>
+            <p>{{ task.result }}</p>
+          </div>
+        </li>
+        {% elif task.error %}
+        <li class="from-note">{{ task.error }}</li>
+        {% elif task.status == "pending" %}
+        <li class="from-note"><a href="/tasks/{{ task.id }}">Run this</a></li>
+        {% endif %}
+        {% else %}
+        <li class="from-note">No messages yet.</li>
+        {% endfor %}
+      </ol>
+    </div>
+    <div class="composer-wrap">
+      <form class="dock" method="post" action="/agents/{{ agent.id }}/tasks">
+        <button type="button" class="mic" aria-hidden="true" tabindex="-1">Talk</button>
+        <textarea name="prompt" rows="2" required aria-label="Message"></textarea>
+        <button class="send" type="submit" aria-label="Send">↑</button>
+      </form>
+    </div>
+  </section>
+  <aside class="computer">
+    <div class="computer-bar"><span>Details</span></div>
+    <div class="computer-body">
+      <p class="muted">{{ agent.role }} · {{ agent.model_id }}</p>
+      <pre class="role">{{ agent.instructions }}</pre>
+      {% if owned_paths %}
+      <p class="muted" style="margin-top:1rem">Writes</p>
+      <ul class="file-list">
+        {% for path in owned_paths %}
+        <li><code>{{ path }}</code></li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+    </div>
+  </aside>
+</div>
 {% endblock %}

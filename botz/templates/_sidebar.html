@@ -1,0 +1,96 @@
+<aside class="rail" id="rail">
+  <div class="rail-top">
+    <a class="wordmark" href="/">Botz</a>
+    <a class="icon-btn" href="/#new-bot" title="New Bot" aria-label="New Bot">+</a>
+  </div>
+  <input class="jump" id="jump" type="search" placeholder="Jump to" aria-label="Jump to" />
+  <div class="rail-scroll" id="rail-scroll">
+    <p class="rail-label">Bots</p>
+    {% for bot in roster %}
+    <a
+      class="row {{ bot.attention }}{% if current_bot == bot.id %} on{% endif %}"
+      href="/agents/{{ bot.id }}"
+      data-name="{{ bot.name|lower }} {{ bot.role }}"
+    >
+      <span class="face {{ bot.face.shape }}{% if bot.attention == 'working' %} working{% endif %}" style="--face: {{ bot.face.color }}"></span>
+      <span class="meta">
+        <strong>{{ bot.name }}</strong>
+        <span>{{ bot.role }}</span>
+      </span>
+      <span class="dot" aria-hidden="true"></span>
+    </a>
+    {% else %}
+    <p class="rail-label" style="text-transform:none;letter-spacing:0">None yet</p>
+    {% endfor %}
+
+    <p class="rail-label">Groups</p>
+    {% for group in groups %}
+    <a
+      class="row{% if current_group == group.id %} on{% endif %}"
+      href="/apps/{{ group.id }}/live"
+      data-name="{{ group.title|lower }}"
+    >
+      <span class="face-stack" aria-hidden="true">
+        {% for face in group.faces[:3] %}
+        <span class="face sm {{ face.shape }}" style="--face: {{ face.color }}"></span>
+        {% else %}
+        <span class="face sm circle" style="--face: #6B5344"></span>
+        {% endfor %}
+      </span>
+      <span class="meta">
+        <strong>{{ group.title }}</strong>
+        <span>{{ group.count }} bots · {{ group.status }}</span>
+      </span>
+    </a>
+    {% else %}
+    <p class="rail-label" style="text-transform:none;letter-spacing:0">None yet</p>
+    {% endfor %}
+    <a class="row{% if current_tools %} on{% endif %}" href="/tools" data-name="tools">
+      <span class="meta"><strong>Tools</strong></span>
+    </a>
+  </div>
+  <div class="rail-foot">
+    <a class="plan-link" href="/pricing">{{ plan.name }} · ${{ plan.price_usd }}/mo</a>
+    <div class="appearance" data-appearance>
+      <button type="button" data-theme-set="system">System</button>
+      <button type="button" data-theme-set="light">Light</button>
+      <button type="button" data-theme-set="dark">Dark</button>
+    </div>
+    <div class="account">
+      <span class="face circle sm" style="--face: #4A4A6A" aria-hidden="true"></span>
+      <span class="who">
+        <strong>{{ user.email.split('@')[0] }}</strong>
+        <form class="inline" method="post" action="/signout">
+          <button class="linkish" type="submit">Sign out</button>
+        </form>
+      </span>
+    </div>
+  </div>
+</aside>
+<script>
+  (function () {
+    var jump = document.getElementById("jump");
+    if (jump) {
+      jump.addEventListener("input", function () {
+        var q = jump.value.trim().toLowerCase();
+        document.querySelectorAll("#rail-scroll .row").forEach(function (row) {
+          var hay = row.getAttribute("data-name") || "";
+          row.style.display = !q || hay.indexOf(q) !== -1 ? "" : "none";
+        });
+      });
+    }
+    var pref = "system";
+    try { pref = localStorage.getItem("botz-appearance") || "system"; } catch (e) {}
+    document.querySelectorAll("[data-theme-set]").forEach(function (btn) {
+      if (btn.getAttribute("data-theme-set") === pref) btn.classList.add("on");
+      btn.addEventListener("click", function () {
+        var next = btn.getAttribute("data-theme-set");
+        try { localStorage.setItem("botz-appearance", next); } catch (e) {}
+        var dark = next === "dark" || (next === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.dataset.theme = dark ? "dark" : "light";
+        document.querySelectorAll("[data-theme-set]").forEach(function (b) { b.classList.remove("on"); });
+        btn.classList.add("on");
+      });
+    });
+  })();
+</script>

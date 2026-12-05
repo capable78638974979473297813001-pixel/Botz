@@ -39,18 +39,18 @@ FORBIDDEN_UI: tuple[str, ...] = (
     "Morning pottery",
 )
 
-# Product chrome: light, warm, approachable. Generated apps pick their own
-# paper/ink from the prompt; this is the Botz studio itself.
+# Product chrome: light messaging shell (Follow system / Light / Dark).
+# Generated apps still pick their own paper/ink from the prompt.
 TOKENS = {
-    "paper": "#FFF8EE",
-    "ink": "#2A241C",
-    "muted": "#7A7166",
-    "line": "#E6DCCE",
-    "accent": "#E07A4A",
-    "danger": "#B33A32",
-    "card": "#FFFCF7",
-    "display": 'Palatino, "Palatino Linotype", "Iowan Old Style", Georgia, serif',
-    "ui": 'ui-rounded, ui-sans-serif, "Segoe UI", system-ui, sans-serif',
+    "paper": "#F4F4F1",
+    "ink": "#1C1C19",
+    "muted": "#6F6F68",
+    "line": "#DDDDD7",
+    "accent": "#2C2C28",
+    "danger": "#B42318",
+    "card": "#FFFFFF",
+    "display": 'ui-sans-serif, "Segoe UI", "Helvetica Neue", system-ui, sans-serif',
+    "ui": 'ui-sans-serif, "Segoe UI", "Helvetica Neue", system-ui, sans-serif',
 }
 
 
