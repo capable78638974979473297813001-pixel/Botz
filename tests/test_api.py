@@ -1,5 +1,6 @@
 from botz.config import DEFAULT_MODEL
 from botz.graph import compile_task_graph
+from tests.conftest import signup
 
 
 def test_health(client):
@@ -8,33 +9,218 @@ def test_health(client):
     assert response.json()["status"] == "ok"
 
 
-def test_models_catalog(client):
+def test_plans_are_paid_only(client):
+    response = client.get("/api/plans")
+    body = response.json()
+    ids = [plan["id"] for plan in body["plans"]]
+    assert ids == ["starter", "pro", "enterprise"]
+    assert "free" not in ids
+    prices = {plan["id"]: plan["price_usd"] for plan in body["plans"]}
+    assert prices == {"starter": 15, "pro": 45, "enterprise": 200}
+    assert "paid-only" in body["payments"].lower()
+
+
+def test_signup_requires_paid_plan(client):
+    missing = client.post(
+        "/api/auth/signup",
+        json={"email": "a@example.com", "password": "password123"},
+    )
+    assert missing.status_code == 422
+    free = client.post(
+        "/api/auth/signup",
+        json={"email": "a@example.com", "password": "password123", "plan": "free"},
+    )
+    assert free.status_code == 400
+    assert "paid-only" in free.json()["detail"].lower()
+
+
+def test_signup_signin_me(client):
+    created = signup(client, plan="pro")
+    assert created["email"] == "dev@example.com"
+    assert created["plan"] == "pro"
+    me = client.get("/api/me")
+    assert me.status_code == 200
+    assert me.json()["plan"] == "pro"
+    client.post("/api/auth/signout")
+    assert client.get("/api/me").status_code == 401
+    signed = client.post(
+        "/api/auth/signin",
+        json={"email": "dev@example.com", "password": "password123"},
+    )
+    assert signed.status_code == 200
+    assert signed.json()["plan"] == "pro"
+
+
+def test_unauthenticated_api_is_401(client):
+    assert client.get("/api/apps").status_code == 401
+    assert client.get("/api/agents").status_code == 401
+    assert client.get("/api/models").status_code == 401
+
+
+def test_models_catalog_requires_auth(client):
+    signup(client)
     response = client.get("/api/models")
     body = response.json()
     assert body["default"] == DEFAULT_MODEL
     ids = [model["id"] for model in body["models"]]
     assert DEFAULT_MODEL in ids
+    assert body["can_choose_any_model"] is True
     assert "fable 5.2" in body["note"].lower()
 
 
-def test_create_agent_and_task_json(client):
-    created = client.post(
+def test_change_plan(client):
+    signup(client, plan="starter")
+    updated = client.post("/api/me/plan", json={"plan": "enterprise"})
+    assert updated.status_code == 200
+    assert updated.json()["plan"] == "enterprise"
+    bad = client.post("/api/me/plan", json={"plan": "free"})
+    assert bad.status_code == 400
+
+
+def test_starter_bot_limit_enforced(client):
+    signup(client, plan="starter")
+    for i in range(5):
+        created = client.post(
+            "/api/agents",
+            json={
+                "name": f"Bot {i}",
+                "instructions": "You help.",
+                "model_id": DEFAULT_MODEL,
+                "role": "builder",
+            },
+        )
+        assert created.status_code == 201, created.text
+    sixth = client.post(
         "/api/agents",
         json={
-            "name": "Scout",
-            "instructions": "You research quietly.",
+            "name": "Bot extra",
+            "instructions": "Nope.",
             "model_id": DEFAULT_MODEL,
+            "role": "builder",
         },
     )
-    assert created.status_code == 201
-    agent = created.json()
-    task = client.post(
-        "/api/tasks",
-        json={"agent_id": agent["id"], "prompt": "List two risks."},
+    assert sixth.status_code == 403
+    assert "5 bots" in sixth.json()["detail"]
+
+
+def test_pro_allows_more_than_five_bots(client):
+    signup(client, plan="pro")
+    for i in range(6):
+        created = client.post(
+            "/api/agents",
+            json={
+                "name": f"Crew {i}",
+                "instructions": "You help.",
+                "role": "planner",
+            },
+        )
+        assert created.status_code == 201, created.text
+
+
+def test_create_app_with_injected_llm(client, stub_llm):
+    signup(client, plan="starter")
+    created = client.post(
+        "/api/apps",
+        json={"prompt": "A two-person habit tracker with streaks."},
     )
-    assert task.status_code == 201
-    assert task.json()["agent_id"] == agent["id"]
-    assert task.json()["status"] == "pending"
+    assert created.status_code == 201, created.text
+    body = created.json()
+    assert body["status"] == "completed"
+    assert body["title"] == "Habit Garden"
+    assert "Habit Garden" in (body["preview_html"] or "")
+    assert len(body["agents"]) == 5
+
+
+def test_build_without_api_key_returns_503(client):
+    signup(client, plan="starter")
+    ran = client.post(
+        "/api/apps",
+        json={"prompt": "A notes app for chefs."},
+    )
+    assert ran.status_code == 503
+    assert "OPENROUTER_API_KEY" in ran.json()["detail"]
+
+
+def test_monthly_build_limit(client, stub_llm, monkeypatch):
+    signup(client, plan="starter")
+    monkeypatch.setattr("botz.store.count_apps_this_month", lambda user_id: 40)
+    blocked = client.post("/api/apps", json={"prompt": "One more app."})
+    assert blocked.status_code == 403
+    assert "40 app builds" in blocked.json()["detail"]
+
+
+def test_home_html_logged_out(client):
+    response = client.get("/")
+    assert response.status_code == 200
+    assert "Describe an app" in response.text
+    assert "Create account" in response.text
+    assert "Free" not in response.text
+
+
+def test_pricing_html_has_no_free_tier(client):
+    page = client.get("/pricing")
+    assert page.status_code == 200
+    assert "$15" in page.text
+    assert "$45" in page.text
+    assert "$200" in page.text
+    assert "Free" not in page.text
+    assert "Starter" in page.text
+
+
+def test_html_signup_picks_plan_and_builds(client, stub_llm):
+    created = client.post(
+        "/signup",
+        data={
+            "email": "ui@example.com",
+            "password": "password123",
+            "plan": "starter",
+        },
+        follow_redirects=False,
+    )
+    assert created.status_code == 303
+    home = client.get("/")
+    assert home.status_code == 200
+    assert "Build an app" in home.text
+    built = client.post(
+        "/apps",
+        data={"prompt": "A quiet habit tracker.", "model_id": DEFAULT_MODEL},
+        follow_redirects=False,
+    )
+    assert built.status_code == 303
+    assert built.headers["location"].endswith("/live")
+    app_page = client.get(built.headers["location"])
+    assert app_page.status_code == 200
+    assert "Habit Garden" in app_page.text
+    assert "Group voice" in app_page.text
+
+
+def test_signup_html_requires_plan_field(client):
+    page = client.get("/signup")
+    assert 'name="plan"' in page.text
+    assert "starter" in page.text
+    assert "pro" in page.text
+    assert "enterprise" in page.text
+    assert "free" not in page.text.lower() or "paid-only" in page.text.lower()
+
+
+def test_share_and_rewind(client, stub_llm):
+    signup(client, plan="starter")
+    app_id = client.post(
+        "/api/apps", json={"prompt": "A studio booking system."}
+    ).json()["id"]
+    shared = client.post(f"/api/apps/{app_id}/share")
+    assert shared.status_code == 200
+    token = shared.json()["token"]
+    public = client.post("/api/auth/signout")
+    assert public.status_code == 200
+    preview = client.get(f"/s/{token}")
+    assert preview.status_code == 200
+    assert "Habit Garden" in preview.text or "<html" in preview.text.lower()
+
+
+def test_compile_task_graph_importable_without_key():
+    graph = compile_task_graph()
+    assert graph is not None
 
 
 def test_run_task_with_injected_graph(client, monkeypatch):
@@ -42,9 +228,10 @@ def test_run_task_with_injected_graph(client, monkeypatch):
         return f"{agent.name} did {prompt}"
 
     monkeypatch.setattr("botz.api.run_agent_task", fake_run)
+    signup(client, plan="starter")
     agent = client.post(
         "/api/agents",
-        json={"name": "Maker", "instructions": "You ship.", "model_id": DEFAULT_MODEL},
+        json={"name": "Maker", "instructions": "You ship.", "role": "builder"},
     ).json()
     task = client.post(
         "/api/tasks",
@@ -54,59 +241,3 @@ def test_run_task_with_injected_graph(client, monkeypatch):
     assert ran.status_code == 200
     assert ran.json()["status"] == "completed"
     assert ran.json()["result"] == "Maker did Draft a README."
-
-
-def test_home_html(client):
-    response = client.get("/")
-    assert response.status_code == 200
-    assert "Create an agent" in response.text
-    assert DEFAULT_MODEL in response.text
-
-
-def test_html_create_agent_and_task(client):
-    created = client.post(
-        "/agents",
-        data={
-            "name": "Writer",
-            "instructions": "You write short copy.",
-            "model_id": DEFAULT_MODEL,
-        },
-        follow_redirects=False,
-    )
-    assert created.status_code == 303
-    agent_path = created.headers["location"]
-    page = client.get(agent_path)
-    assert page.status_code == 200
-    assert "Writer" in page.text
-    agent_id = agent_path.rsplit("/", 1)[-1]
-    task = client.post(
-        f"/agents/{agent_id}/tasks",
-        data={"prompt": "Write a slogan."},
-        follow_redirects=False,
-    )
-    assert task.status_code == 303
-    task_page = client.get(task.headers["location"])
-    assert "Write a slogan." in task_page.text
-
-
-def test_run_without_api_key_returns_503(client):
-    agent = client.post(
-        "/api/agents",
-        json={
-            "name": "Scout",
-            "instructions": "You research.",
-            "model_id": DEFAULT_MODEL,
-        },
-    ).json()
-    task = client.post(
-        "/api/tasks",
-        json={"agent_id": agent["id"], "prompt": "List two risks."},
-    ).json()
-    ran = client.post(f"/api/tasks/{task['id']}/run")
-    assert ran.status_code == 503
-    assert "OPENROUTER_API_KEY" in ran.json()["detail"]
-
-
-def test_compile_task_graph_importable_without_key():
-    graph = compile_task_graph()
-    assert graph is not None

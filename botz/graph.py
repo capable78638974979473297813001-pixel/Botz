@@ -1,20 +1,44 @@
-"""LangGraph: one agent runs one task.
+"""LangGraph: one-agent tasks and the full-stack multi-agent builder.
 
-START → run → END
+Builder: START → plan → spawn → crew → assemble → END
 
-The run node calls OpenRouter with the agent's instructions and the task
-prompt. Tests inject `invoke_llm` so the graph can be compiled and executed
-without OPENROUTER_API_KEY.
+Crew bots collaborate on a thread, stick to their role, and take exclusive
+file locks. UI skill is bound in every relevant prompt.
+Tests inject `invoke_llm` so graphs run without OPENROUTER_API_KEY.
 """
 
 from __future__ import annotations
 
+import json
+import re
 from collections.abc import Callable
-from typing import TypedDict
+from typing import Any, TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
-from botz.domain import Agent
+from botz.design import DESIGN_RULES, ui_contract
+from botz.domain import Agent, PlanLimitError, User
+from botz.engine import write_file
+from botz.plans import assert_can_create_bot, assert_role_allowed, get_plan, roster_for
+from botz.preview import compose_preview, files_map
+from botz.prompts import planner_instructions, turn_instructions, turn_prompt
+from botz.roles import ROLE_ORDER, default_file_for
+from botz import store
+
+InvokeFn = Callable[[dict[str, Any]], str]
+
+
+def _minimum_pages() -> list[dict]:
+    return [
+        {"name": "Home", "purpose": "Dashboard with counts and recent activity."},
+        {"name": "Records", "purpose": "Searchable list of primary records."},
+        {"name": "Record", "purpose": "Detail and edit a single record."},
+        {"name": "New", "purpose": "Create a record."},
+        {"name": "People", "purpose": "Members and roles."},
+        {"name": "Activity", "purpose": "Audit trail of changes."},
+        {"name": "Reports", "purpose": "Summaries over the data layer."},
+        {"name": "Settings", "purpose": "Workspace name, appearance, danger zone."},
+    ]
 
 
 class TaskState(TypedDict, total=False):
@@ -25,10 +49,30 @@ class TaskState(TypedDict, total=False):
     result: str
 
 
-InvokeFn = Callable[[TaskState], str]
+class BuildState(TypedDict, total=False):
+    user_id: str
+    app_id: str
+    prompt: str
+    model_id: str
+    plan_id: str
+    available_roles: list[str]
+    title: str
+    summary: str
+    pages: list[dict]
+    entities: list[dict]
+    routes: list[dict]
+    planned_roles: list[dict]
+    agent_ids: list[str]
+    contributions: list[dict]
+    messages: list[dict]
+    writes: list[dict]
+    preview_html: str
+    spec_json: str
+    stages: list[str]
+    editing: bool
 
 
-def _default_invoke(state: TaskState) -> str:
+def _default_invoke(state: dict[str, Any]) -> str:
     from botz.llm import complete
 
     return complete(
@@ -39,15 +83,10 @@ def _default_invoke(state: TaskState) -> str:
 
 
 def compile_task_graph(*, invoke_llm: InvokeFn | None = None):
-    """Compile the single-node task graph.
-
-    Compiling does not need an API key. The LLM is only called when the
-    graph is invoked and no `invoke_llm` is supplied.
-    """
     invoke = invoke_llm or _default_invoke
 
     def run(state: TaskState) -> dict[str, str]:
-        return {"result": invoke(state)}
+        return {"result": invoke(dict(state))}
 
     builder = StateGraph(TaskState)
     builder.add_node("run", run)
@@ -62,7 +101,6 @@ def run_agent_task(
     *,
     invoke_llm: InvokeFn | None = None,
 ) -> str:
-    """Run one task for one agent through the graph. Returns the model output."""
     graph = compile_task_graph(invoke_llm=invoke_llm)
     output = graph.invoke(
         {
@@ -73,3 +111,318 @@ def run_agent_task(
         }
     )
     return output.get("result") or ""
+
+
+def _extract_json(text: str) -> dict[str, Any]:
+    cleaned = text.strip()
+    fenced = re.search(r"```(?:json)?\s*([\s\S]*?)```", cleaned)
+    if fenced:
+        cleaned = fenced.group(1).strip()
+    try:
+        data = json.loads(cleaned)
+        if isinstance(data, dict):
+            return data
+    except json.JSONDecodeError:
+        match = re.search(r"\{[\s\S]*\}", cleaned)
+        if match:
+            try:
+                data = json.loads(match.group(0))
+                if isinstance(data, dict):
+                    return data
+            except json.JSONDecodeError:
+                pass
+    return {}
+
+
+def compile_app_builder_graph(
+    *, invoke_llm: InvokeFn | None = None, mode: str = "create"
+):
+    invoke = invoke_llm or _default_invoke
+
+    def plan(state: BuildState) -> dict[str, Any]:
+        roles = state.get("available_roles") or list(ROLE_ORDER)
+        raw = invoke(
+            {
+                "instructions": planner_instructions(roles),
+                "task_prompt": state["prompt"],
+                "model_id": state["model_id"],
+                "stage": "plan",
+                "role": "planner",
+            }
+        )
+        data = _extract_json(raw)
+        allowed = set(roles)
+        planned = []
+        for item in data.get("roles") or []:
+            if not isinstance(item, dict):
+                continue
+            role = str(item.get("role") or "").strip()
+            if role not in allowed:
+                continue
+            planned.append(
+                {
+                    "role": role,
+                    "name": str(item.get("name") or role.title()).strip()[:80],
+                    "instructions": str(
+                        item.get("instructions") or f"You are the {role}."
+                    ).strip(),
+                }
+            )
+        if not planned:
+            plan_obj = get_plan(state["plan_id"])
+            for role in roster_for(plan_obj):
+                planned.append(
+                    {
+                        "role": role.id,
+                        "name": role.label,
+                        "instructions": role.instructions,
+                    }
+                )
+        pages = []
+        for item in data.get("pages") or []:
+            if isinstance(item, dict) and item.get("name"):
+                pages.append(
+                    {
+                        "name": str(item.get("name")),
+                        "purpose": str(item.get("purpose") or ""),
+                    }
+                )
+        if len(pages) < 8:
+            pages = _minimum_pages()
+        entities = [item for item in (data.get("entities") or []) if isinstance(item, dict)]
+        routes = [item for item in (data.get("routes") or []) if isinstance(item, dict)]
+        title = str(data.get("title") or "Untitled app").strip() or "Untitled app"
+        summary = str(data.get("summary") or state["prompt"]).strip()
+        return {
+            "title": title,
+            "summary": summary,
+            "pages": pages,
+            "entities": entities,
+            "routes": routes,
+            "planned_roles": planned,
+            "messages": [],
+            "stages": ["planned"],
+        }
+
+    def spawn(state: BuildState) -> dict[str, Any]:
+        user = store.get_user(state["user_id"])
+        plan_obj = get_plan(user.plan)
+        existing = store.list_agents(user.id)
+        by_role: dict[str, Agent] = {}
+        for agent in existing:
+            by_role.setdefault(agent.role, agent)
+        used_names = {agent.name for agent in existing}
+        spawned_ids: list[str] = []
+        for spec in state.get("planned_roles") or []:
+            role = assert_role_allowed(plan_obj, spec["role"])
+            reused = by_role.get(role)
+            if reused:
+                spawned_ids.append(reused.id)
+                continue
+            assert_can_create_bot(plan_obj, store.count_agents(user.id))
+            name = spec["name"]
+            if name in used_names:
+                name = f"{name} {role}"
+            agent = store.create_agent(
+                user.id,
+                name,
+                spec["instructions"],
+                state["model_id"],
+                role=role,
+                app_id=state["app_id"],
+            )
+            by_role[role] = agent
+            used_names.add(agent.name)
+            spawned_ids.append(agent.id)
+        if not spawned_ids:
+            raise PlanLimitError("No agents could be spawned for this plan.")
+        stages = list(state.get("stages") or [])
+        if "spawned" not in stages:
+            stages.append("spawned")
+        return {"agent_ids": spawned_ids, "stages": stages}
+
+    def crew(state: BuildState) -> dict[str, Any]:
+        rank = {role: index for index, role in enumerate(ROLE_ORDER)}
+        agents = [store.get_agent(agent_id) for agent_id in state.get("agent_ids") or []]
+        agents.sort(key=lambda agent: rank.get(agent.role, 99))
+        existing = files_map(store.list_files(state["app_id"]))
+        editing = bool(state.get("editing"))
+        outline = json.dumps(
+            {
+                "title": state.get("title"),
+                "summary": state.get("summary"),
+                "pages": state.get("pages"),
+                "entities": state.get("entities"),
+                "routes": state.get("routes"),
+            },
+            indent=2,
+        )
+        messages: list[dict] = list(state.get("messages") or [])
+        contributions: list[dict] = []
+        writes: list[dict] = []
+        for agent in agents:
+            content = invoke(
+                {
+                    "instructions": turn_instructions(
+                        agent.role, agent.name, agent.instructions
+                    ),
+                    "task_prompt": turn_prompt(
+                        user_prompt=state["prompt"],
+                        role=agent.role,
+                        messages=messages,
+                        outline=outline,
+                        existing_files=existing,
+                        editing=editing,
+                    ),
+                    "model_id": state["model_id"],
+                    "stage": "contribute",
+                    "role": agent.role,
+                    "agent_name": agent.name,
+                }
+            ).strip()
+            path = default_file_for(agent.role)
+            result = write_file(state["app_id"], agent, path, content)
+            writes.append(
+                {
+                    "path": result.path,
+                    "status": result.status,
+                    "writer_id": result.writer_id,
+                    "owner_role": result.owner_role,
+                    "reason": result.reason,
+                }
+            )
+            note = {
+                "agent_id": agent.id,
+                "name": agent.name,
+                "role": agent.role,
+                "content": content,
+                "path": path,
+                "write": result.status,
+            }
+            contributions.append(note)
+            messages.append(note)
+            task = store.create_task(
+                agent.id, f"Crew turn on {path} for {state.get('title')}"
+            )
+            store.set_task_status(task.id, "completed", result=content)
+        stages = list(state.get("stages") or [])
+        if "built" not in stages:
+            stages.append("built")
+        return {
+            "contributions": contributions,
+            "messages": messages,
+            "writes": writes,
+            "stages": stages,
+        }
+
+    def assemble(state: BuildState) -> dict[str, Any]:
+        title = state.get("title") or "Untitled app"
+        summary = state.get("summary") or ""
+        files = files_map(store.list_files(state["app_id"]))
+        html = compose_preview(
+            title=title,
+            summary=summary,
+            pages=state.get("pages") or [],
+            prompt=state["prompt"],
+            contributions=state.get("contributions") or [],
+            files=files,
+        )
+        spec = {
+            "title": title,
+            "summary": summary,
+            "pages": state.get("pages") or [],
+            "entities": state.get("entities") or [],
+            "routes": state.get("routes") or [],
+            "roles": state.get("planned_roles") or [],
+            "agent_ids": state.get("agent_ids") or [],
+            "messages": state.get("messages") or [],
+            "writes": state.get("writes") or [],
+            "files": list(files),
+            "ui_rules": list(DESIGN_RULES),
+            "ui_contract": ui_contract(),
+            "stages": list(state.get("stages") or []) + ["assembled"],
+        }
+        return {
+            "preview_html": html,
+            "spec_json": json.dumps(spec, indent=2),
+            "stages": spec["stages"],
+        }
+
+    builder = StateGraph(BuildState)
+    builder.add_node("plan", plan)
+    builder.add_node("spawn", spawn)
+    builder.add_node("crew", crew)
+    builder.add_node("assemble", assemble)
+    if mode == "edit":
+        builder.add_edge(START, "crew")
+    else:
+        builder.add_edge(START, "plan")
+        builder.add_edge("plan", "spawn")
+        builder.add_edge("spawn", "crew")
+    builder.add_edge("crew", "assemble")
+    builder.add_edge("assemble", END)
+    return builder.compile()
+
+
+def run_app_builder(
+    user: User,
+    app_id: str,
+    prompt: str,
+    model_id: str,
+    *,
+    invoke_llm: InvokeFn | None = None,
+) -> BuildState:
+    plan_obj = get_plan(user.plan)
+    graph = compile_app_builder_graph(invoke_llm=invoke_llm)
+    output = graph.invoke(
+        {
+            "user_id": user.id,
+            "app_id": app_id,
+            "prompt": prompt,
+            "model_id": model_id,
+            "plan_id": plan_obj.id,
+            "available_roles": [role.id for role in roster_for(plan_obj)],
+        }
+    )
+    return output
+
+
+def run_app_edit(
+    user: User,
+    app_id: str,
+    prompt: str,
+    *,
+    invoke_llm: InvokeFn | None = None,
+) -> BuildState:
+    app = store.get_app(app_id)
+    spec: dict[str, Any] = {}
+    if app.spec:
+        try:
+            spec = json.loads(app.spec)
+        except json.JSONDecodeError:
+            spec = {}
+    agent_ids = spec.get("agent_ids") or [
+        agent.id for agent in store.list_agents(user.id, app.id)
+    ]
+    if not agent_ids:
+        agent_ids = [agent.id for agent in store.list_agents(user.id)]
+    graph = compile_app_builder_graph(invoke_llm=invoke_llm, mode="edit")
+    return graph.invoke(
+        {
+            "user_id": user.id,
+            "app_id": app.id,
+            "prompt": prompt,
+            "model_id": app.model_id,
+            "plan_id": user.plan,
+            "title": app.title or spec.get("title") or "Untitled app",
+            "summary": spec.get("summary") or app.prompt,
+            "pages": spec.get("pages") or _minimum_pages(),
+            "entities": spec.get("entities") or [],
+            "routes": spec.get("routes") or [],
+            "planned_roles": spec.get("roles") or [],
+            "agent_ids": agent_ids,
+            "messages": spec.get("messages") or [],
+            "editing": True,
+            "stages": spec.get("stages") or ["planned", "spawned"],
+        }
+    )

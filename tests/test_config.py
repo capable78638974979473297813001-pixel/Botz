@@ -7,6 +7,7 @@ from botz.config import (
     get_api_key,
     known_model_ids,
 )
+from botz.plans import PAID_PLANS, PLANS, get_plan
 
 
 def test_default_model_is_cheap_openrouter_id():
@@ -38,3 +39,11 @@ def test_get_api_key_missing(monkeypatch):
 def test_get_api_key_present(monkeypatch):
     monkeypatch.setenv("OPENROUTER_API_KEY", "test-key")
     assert get_api_key() == "test-key"
+
+
+def test_paid_plans_only():
+    assert PAID_PLANS == ("starter", "pro", "enterprise")
+    assert "free" not in PLANS
+    assert get_plan("starter").price_usd == 15
+    assert get_plan("pro").price_usd == 45
+    assert get_plan("enterprise").price_usd == 200

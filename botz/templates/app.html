@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}{{ app.title or "App" }} · Botz{% endblock %}
+{% block content %}
+<p class="crumb"><a href="/">Builder</a> / {{ app.title or "Untitled app" }}</p>
+<section class="grid">
+  <div class="card">
+    <h1>{{ app.title or "Untitled app" }}</h1>
+    <p class="pill">{{ app.model_id }} · {{ app.status }}</p>
+    <h2>Prompt</h2>
+    <pre class="role">{{ app.prompt }}</pre>
+    <h2>Generation progress</h2>
+    <ol class="pipeline">
+      {% for step in pipeline %}
+      <li class="{% if step in stages or app.status == 'completed' %}done{% elif app.status == 'failed' %}{% else %}todo{% endif %}">
+        {{ step }}
+      </li>
+      {% endfor %}
+    </ol>
+    {% if app.status == "running" or app.status == "pending" %}
+    <p class="muted">Building… refresh if this stays on running.</p>
+    {% endif %}
+    {% if app.error %}
+    <h2>Error</h2>
+    <pre class="result error-text">{{ app.error }}</pre>
+    {% endif %}
+    {% if payload.spec and payload.spec.summary %}
+    <h2>Summary</h2>
+    <p>{{ payload.spec.summary }}</p>
+    {% endif %}
+  </div>
+  <div class="card">
+    <h1>Crew</h1>
+    {% if payload.agents %}
+    <ul class="list">
+      {% for agent in payload.agents %}
+      <li>
+        <a href="/agents/{{ agent.id }}">{{ agent.name }}</a>
+        <span class="muted">{{ agent.role }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="muted">No agents spawned for this app.</p>
+    {% endif %}
+  </div>
+</section>
+{% if app.preview_html %}
+<section class="card preview-wrap">
+  <h1>Generated preview</h1>
+  <p class="muted">A rendered preview of what the crew produced — not a full IDE.</p>
+  <iframe class="preview" title="Generated app preview" src="/apps/{{ app.id }}/preview"></iframe>
+</section>
+{% endif %}
+{% endblock %}
