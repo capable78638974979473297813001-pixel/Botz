@@ -1,0 +1,74 @@
+from tests.conftest import signup
+
+
+def test_group_voice_every_bot_answers(client, stub_llm):
+    signup(client, plan="starter")
+    created = client.post(
+        "/api/apps",
+        json={"prompt": "A two-person habit tracker with streaks."},
+    )
+    assert created.status_code == 201, created.text
+    app_id = created.json()["id"]
+    talked = client.post(
+        f"/api/apps/{app_id}/talk",
+        json={"transcript": "What should we ship first?", "mode": "group"},
+    )
+    assert talked.status_code == 200, talked.text
+    body = talked.json()
+    assert body["mode"] == "group"
+    assert len(body["replies"]) >= 2
+    roles = {item["role"] for item in body["replies"]}
+    assert len(roles) >= 2
+    assert len(body["spoken_playlist"]) == len(body["replies"])
+    speakers = [msg["role"] for msg in body["messages"] if msg.get("voice")]
+    assert speakers.count("user") >= 1
+    assert len([role for role in speakers if role != "user"]) >= 2
+
+
+def test_voice_rejects_one_at_a_time_mode(client, stub_llm):
+    signup(client, plan="starter")
+    app_id = client.post(
+        "/api/apps", json={"prompt": "An inventory ledger."}
+    ).json()["id"]
+    one = client.post(
+        f"/api/apps/{app_id}/talk",
+        json={"transcript": "Hi", "mode": "ask"},
+    )
+    assert one.status_code == 400
+    assert "group" in one.json()["detail"].lower()
+
+
+def test_live_page_has_group_voice_controls(client, stub_llm):
+    signup(client, plan="starter")
+    built = client.post(
+        "/apps",
+        data={"prompt": "A quiet habit tracker.", "model_id": "openai/gpt-4o-mini"},
+        follow_redirects=False,
+    )
+    assert built.status_code == 303
+    assert built.headers["location"].endswith("/live")
+    page = client.get(built.headers["location"])
+    assert page.status_code == 200
+    assert "Talk to every bot at once" in page.text or "whole crew" in page.text or "Talk (group)" in page.text
+    assert 'sandbox="allow-scripts allow-forms' in page.text
+    assert "webkitSpeechRecognition" in page.text or "SpeechRecognition" in page.text
+    assert "speechSynthesis" in page.text
+    assert "/talk" in page.text
+    assert "/edits" in page.text
+    assert 'mode: "group"' in page.text or "mode: 'group'" in page.text
+    assert "every bot answers" in page.text.lower() or "whole crew" in page.text.lower()
+
+
+def test_talk_defaults_to_group_mode(client, stub_llm):
+    signup(client, plan="starter")
+    app_id = client.post(
+        "/api/apps", json={"prompt": "A field notes ledger."}
+    ).json()["id"]
+    talked = client.post(
+        f"/api/apps/{app_id}/talk",
+        json={"transcript": "What is each of you shipping?"},
+    )
+    assert talked.status_code == 200, talked.text
+    body = talked.json()
+    assert body["mode"] == "group"
+    assert len(body["replies"]) >= 2

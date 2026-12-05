@@ -15,11 +15,13 @@ load_dotenv()
 OPENROUTER_API_KEY_ENV = "OPENROUTER_API_KEY"
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 
-# Inexpensive default. Any OpenRouter model id works; stronger models cost more.
+# Inexpensive default. Any OpenRouter model id works on paid plans; stronger models cost more.
 DEFAULT_MODEL = "openai/gpt-4o-mini"
 
 DEFAULT_DB_PATH = "data/botz.db"
 DB_PATH_ENV = "BOTZ_DB_PATH"
+SECRET_ENV = "BOTZ_SECRET"
+DEFAULT_SECRET = "botz-dev-secret-change-me"
 
 
 class ConfigError(RuntimeError):
@@ -34,7 +36,7 @@ class ModelOption:
     notes: str = ""
 
 
-# Optional catalog shown in the UI. Users can still paste any OpenRouter model id.
+# Optional catalog shown in the UI. Paid plans can still paste any OpenRouter model id.
 # Stronger models (Fable 5.2, Opus, o1, and similar) cost more than the default.
 MODEL_CATALOG: tuple[ModelOption, ...] = (
     ModelOption(
@@ -77,6 +79,10 @@ def get_api_key() -> str:
 
 def db_path() -> str:
     return os.environ.get(DB_PATH_ENV, DEFAULT_DB_PATH)
+
+
+def session_secret() -> str:
+    return os.environ.get(SECRET_ENV, DEFAULT_SECRET).strip() or DEFAULT_SECRET
 
 
 def known_model_ids() -> frozenset[str]:

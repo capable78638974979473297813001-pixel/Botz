@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Builder · Botz{% endblock %}
+{% block content %}
+<section class="grid">
+  <div class="card">
+    <h1>Build an app</h1>
+    <p class="muted">
+      First prompt generates a full-stack product (backend, frontend, data).
+      You are then dropped inside it. Talk to the whole crew — not one bot at a time.
+    </p>
+    <form method="post" action="/apps">
+      <label>
+        App prompt
+        <textarea name="prompt" required rows="7" placeholder="A quiet habit tracker for two people, with streaks and a weekly recap."></textarea>
+      </label>
+      <label>
+        Model
+        <select name="model_id">
+          {% for model in models %}
+          <option value="{{ model.id }}" {% if model.id == default_model %}selected{% endif %}>
+            {{ model.label }} · {{ model.cost }} — {{ model.id }}
+          </option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>
+        Or any OpenRouter model id
+        <input name="custom_model_id" placeholder="{{ default_model }}" />
+      </label>
+      <button type="submit">Build with LangGraph</button>
+    </form>
+  </div>
+  <div>
+    <div class="card">
+      <h1>Your plan</h1>
+      <p class="pill">{{ plan.name }} · ${{ plan.price_usd }}/mo</p>
+      <p class="muted">
+        Bots {{ bot_count }}{% if plan.max_bots is not none %} / {{ plan.max_bots }}{% else %} / unlimited{% endif %}
+        · Builds this month {{ builds }}{% if plan.max_monthly_builds is not none %} / {{ plan.max_monthly_builds }}{% else %} / unlimited{% endif %}
+      </p>
+      <p><a href="/pricing">Change plan</a></p>
+    </div>
+    <div class="card">
+      <h1>Apps</h1>
+      {% if apps %}
+      <ul class="list">
+        {% for app in apps %}
+        <li>
+          <a href="/apps/{{ app.id }}/live">{{ app.title or app.prompt[:60] }}</a>
+          <span class="status {{ app.status }}">{{ app.status }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="muted">No apps yet. Prompt the crew to start.</p>
+      {% endif %}
+    </div>
+    <div class="card">
+      <h1>Bots</h1>
+      {% if agents %}
+      <ul class="list">
+        {% for agent in agents %}
+        <li>
+          <a href="/agents/{{ agent.id }}">{{ agent.name }}</a>
+          <span class="muted">{{ agent.role }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="muted">No bots spawned yet.</p>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

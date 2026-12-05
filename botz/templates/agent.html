@@ -1,18 +1,18 @@
 {% extends "base.html" %}
 {% block title %}{{ agent.name }} · Botz{% endblock %}
 {% block content %}
-<p class="crumb"><a href="/">Agents</a> / {{ agent.name }}</p>
+<p class="crumb"><a href="/">Builder</a> / {{ agent.name }}</p>
 <section class="grid">
   <div class="card">
     <h1>{{ agent.name }}</h1>
-    <p class="pill">{{ agent.model_id }}</p>
+    <p class="pill">{{ agent.role }} · {{ agent.model_id }}</p>
     <h2>Instructions</h2>
     <pre class="role">{{ agent.instructions }}</pre>
     <h2>New task</h2>
     <form method="post" action="/agents/{{ agent.id }}/tasks">
       <label>
         Task
-        <textarea name="prompt" required rows="5" placeholder="Write a one-paragraph product pitch for Botz."></textarea>
+        <textarea name="prompt" required rows="5" placeholder="Write a one-paragraph product pitch for this app."></textarea>
       </label>
       <button type="submit">Create task</button>
     </form>

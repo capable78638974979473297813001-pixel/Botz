@@ -1,3 +1,3 @@
-"""Botz — named autonomous agents on LangGraph."""
+"""Botz — full-stack apps on LangGraph, using OpenRouter."""
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"

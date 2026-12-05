@@ -1,9 +1,12 @@
+from botz.auth import hash_password
 from botz.config import DEFAULT_MODEL
 from botz.domain import Agent
-from botz.graph import compile_task_graph, run_agent_task
+from botz.graph import compile_app_builder_graph, compile_task_graph, run_agent_task
+from botz import store
+from tests.conftest import fake_llm
 
 
-def _fake_llm(state: dict) -> str:
+def _fake_task_llm(state: dict) -> str:
     return (
         f"{state['agent_name']} ({state['model_id']}) "
         f"followed {state['instructions']!r} on {state['task_prompt']!r}"
@@ -17,7 +20,7 @@ def test_compile_does_not_need_api_key():
 
 
 def test_graph_has_start_run_end():
-    graph = compile_task_graph(invoke_llm=_fake_llm)
+    graph = compile_task_graph(invoke_llm=_fake_task_llm)
     spec = graph.get_graph()
     node_ids = set(spec.nodes)
     assert "run" in node_ids
@@ -27,7 +30,7 @@ def test_graph_has_start_run_end():
 
 
 def test_invoke_with_injected_llm_does_not_need_api_key():
-    graph = compile_task_graph(invoke_llm=_fake_llm)
+    graph = compile_task_graph(invoke_llm=_fake_task_llm)
     output = graph.invoke(
         {
             "agent_name": "Scout",
@@ -44,12 +47,60 @@ def test_invoke_with_injected_llm_does_not_need_api_key():
 def test_run_agent_task_uses_agent_fields():
     agent = Agent(
         id="a1",
+        user_id="u1",
+        app_id=None,
         name="Writer",
+        role="builder",
         instructions="You write short copy.",
         model_id="openai/gpt-4o-mini",
         created_at="2026-01-01T00:00:00+00:00",
     )
-    result = run_agent_task(agent, "Pitch Botz.", invoke_llm=_fake_llm)
+    result = run_agent_task(agent, "Pitch Botz.", invoke_llm=_fake_task_llm)
     assert "Writer" in result
     assert "Pitch Botz." in result
     assert "You write short copy." in result
+
+
+def test_builder_graph_shape():
+    graph = compile_app_builder_graph()
+    spec = graph.get_graph()
+    node_ids = set(spec.nodes)
+    assert {"plan", "spawn", "crew", "assemble"} <= node_ids
+    edge_pairs = {(edge.source, edge.target) for edge in spec.edges}
+    assert ("__start__", "plan") in edge_pairs
+    assert ("plan", "spawn") in edge_pairs
+    assert ("spawn", "crew") in edge_pairs
+    assert ("crew", "assemble") in edge_pairs
+    assert ("assemble", "__end__") in edge_pairs
+
+
+def test_builder_graph_runs_without_api_key():
+    user = store.create_user(
+        "builder@example.com", hash_password("password123"), "starter"
+    )
+    app = store.create_app(user.id, "A habit tracker.", DEFAULT_MODEL)
+    graph = compile_app_builder_graph(invoke_llm=fake_llm)
+    output = graph.invoke(
+        {
+            "user_id": user.id,
+            "app_id": app.id,
+            "prompt": app.prompt,
+            "model_id": DEFAULT_MODEL,
+            "plan_id": "starter",
+            "available_roles": [
+                "planner",
+                "architect",
+                "designer",
+                "builder",
+                "reviewer",
+            ],
+        }
+    )
+    assert output["title"] == "Habit Garden"
+    assert "Habit Garden" in output["preview_html"]
+    assert "<h1" in output["preview_html"]
+    assert "location.hash" in output["preview_html"]
+    assert len(output["pages"]) >= 8
+    assert len(output["agent_ids"]) == 5
+    assert store.count_agents(user.id) == 5
+    assert "assembled" in output["stages"]

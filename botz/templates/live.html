@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{{ app.title or "Live app" }} · Botz</title>
+    <link rel="stylesheet" href="/static/style.css" />
+  </head>
+  <body class="live-root">
+    <iframe class="live-frame" title="Generated full-stack app" src="/apps/{{ app.id }}/preview" sandbox="allow-scripts allow-forms allow-modals allow-popups" referrerpolicy="no-referrer"></iframe>
+
+    <aside class="overlay" id="overlay">
+      <header class="overlay-head">
+        <p class="eyebrow">Crew</p>
+        <h1>{{ app.title or "Untitled" }}</h1>
+        <p class="muted">Group voice · role-bound · exclusive file locks</p>
+      </header>
+      <section>
+        <h2>Roster</h2>
+        <ul class="roster" id="roster">
+          {% for agent in crew.roster %}
+          <li data-role="{{ agent.role }}">
+            <span class="badge role-{{ agent.role }}">{{ agent.role }}</span>
+            <span>{{ agent.name }}</span>
+            {% if agent.lock_path %}<em class="lock">{{ agent.lock_path }}</em>{% endif %}
+          </li>
+          {% endfor %}
+        </ul>
+      </section>
+      <section>
+        <h2>Locks</h2>
+        <ul class="locks" id="locks">
+          {% if crew.locks %}
+            {% for lock in crew.locks %}
+            <li>{{ lock.path }} · {{ lock.holder_id }}</li>
+            {% endfor %}
+          {% else %}
+            <li class="muted">No paths locked — conflict-free.</li>
+          {% endif %}
+        </ul>
+      </section>
+      <section>
+        <h2>Transcript</h2>
+        <ol class="transcript" id="transcript">
+          {% for msg in crew.messages %}
+          <li>
+            <span class="badge role-{{ msg.role }}">{{ msg.role }}</span>
+            <span>{{ msg.name }}</span>
+            <p>{{ msg.content[:280] }}</p>
+          </li>
+          {% endfor %}
+        </ol>
+      </section>
+      <section>
+        <h2>Rewind</h2>
+        <form method="post" action="/api/apps/{{ app.id }}/rewind" id="rewind-form">
+          <select name="version_id" id="version">
+            {% for version in crew.versions %}
+            <option value="{{ version.id }}">{{ version.label }} · {{ version.created_at }}</option>
+            {% endfor %}
+          </select>
+          <button type="submit">Restore</button>
+        </form>
+      </section>
+      <section>
+        <h2>Brand kit</h2>
+        <div class="kits" id="kits">
+          {% for kit in crew.brands %}
+          <button type="button" class="kit" data-kit="{{ kit.id }}" style="--swatch: {{ kit.accent }}">{{ kit.name }}</button>
+          {% endfor %}
+        </div>
+      </section>
+      <p class="overlay-actions">
+        <button type="button" id="share">Share preview</button>
+        <a href="/apps/{{ app.id }}">Workshop</a>
+      </p>
+    </aside>
+
+    <ul class="speakers" id="speakers" aria-label="Who answered this turn"></ul>
+    <form class="dock" id="dock">
+      <button type="button" class="ghost" id="toggle-overlay" aria-label="Crew overlay">Crew</button>
+      <button type="button" class="mic" id="mic" aria-label="Talk to the whole crew">Talk (group)</button>
+      <input id="prompt" name="prompt" autocomplete="off" placeholder="Type a change, or press Talk so every bot answers together…" />
+      <button type="submit">Send</button>
+    </form>
+    <p class="voice-status" id="voice-status">Group voice: Talk is a roundtable — every bot answers at once.</p>
+
+    <script>
+      const appId = {{ app.id | tojson }};
+      const frame = document.querySelector(".live-frame");
+      const overlay = document.getElementById("overlay");
+      const status = document.getElementById("voice-status");
+      const prompt = document.getElementById("prompt");
+      document.getElementById("toggle-overlay").addEventListener("click", function () {
+        overlay.classList.toggle("open");
+      });
+
+      function speakPlaylist(lines) {
+        if (!window.speechSynthesis || !lines || !lines.length) return;
+        window.speechSynthesis.cancel();
+        lines.forEach(function (line, index) {
+          const utter = new SpeechSynthesisUtterance(line);
+          utter.rate = 1.02;
+          utter.pitch = 0.82 + (index % 5) * 0.14;
+          window.speechSynthesis.speak(utter);
+        });
+      }
+
+      async function groupTalk(transcript) {
+        status.textContent = "Crew is answering together…";
+        const response = await fetch("/api/apps/" + appId + "/talk", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ transcript: transcript, mode: "group" })
+        });
+        const body = await response.json();
+        if (!response.ok) {
+          status.textContent = body.detail || "Voice failed.";
+          return;
+        }
+        const names = (body.replies || []).map(function (item) { return item.name; }).join(", ");
+        status.textContent = names
+          ? names + " answered together (" + body.replies.length + ")."
+          : body.replies.length + " bots answered this turn.";
+        const speakers = document.getElementById("speakers");
+        speakers.innerHTML = (body.replies || []).map(function (item) {
+          return "<li class='badge role-" + item.role + "'>" + item.name + "</li>";
+        }).join("");
+        if (body.applied_edit) {
+          status.textContent += " Change applied in the app.";
+          frame.src = frame.src;
+        }
+        speakPlaylist(body.spoken_playlist || []);
+        await refreshCrew();
+      }
+
+      async function applyEdit(text) {
+        status.textContent = "Crew is editing in place…";
+        const response = await fetch("/api/apps/" + appId + "/edits", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ prompt: text })
+        });
+        const body = await response.json();
+        if (!response.ok) {
+          status.textContent = body.detail || "Edit failed.";
+          return;
+        }
+        status.textContent = "App updated in place.";
+        frame.src = frame.src;
+        await refreshCrew();
+      }
+
+      document.getElementById("dock").addEventListener("submit", async function (event) {
+        event.preventDefault();
+        const text = prompt.value.trim();
+        if (!text) return;
+        await applyEdit(text);
+        prompt.value = "";
+      });
+
+      const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const mic = document.getElementById("mic");
+      if (Speech) {
+        const rec = new Speech();
+        rec.lang = "en-US";
+        rec.interimResults = false;
+        rec.onresult = function (event) {
+          const text = event.results[0][0].transcript;
+          prompt.value = text;
+          groupTalk(text);
+        };
+        rec.onerror = function () { status.textContent = "Mic error. Type instead."; };
+        mic.addEventListener("click", function () {
+          status.textContent = "Listening to you — the whole crew will answer.";
+          rec.start();
+        });
+      } else {
+        mic.addEventListener("click", function () {
+          status.textContent = "This browser has no speech recognition. Type to the crew.";
+        });
+      }
+
+      document.getElementById("rewind-form").addEventListener("submit", async function (event) {
+        event.preventDefault();
+        const versionId = document.getElementById("version").value;
+        if (!versionId) return;
+        await fetch("/api/apps/" + appId + "/rewind", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ version_id: versionId })
+        });
+        frame.src = frame.src;
+        await refreshCrew();
+      });
+
+      document.getElementById("share").addEventListener("click", async function () {
+        const response = await fetch("/api/apps/" + appId + "/share", { method: "POST" });
+        const body = await response.json();
+        const url = location.origin + body.share_url;
+        await navigator.clipboard.writeText(url);
+        status.textContent = "Share link copied: " + url;
+      });
+
+      document.querySelectorAll(".kit").forEach(function (btn) {
+        btn.addEventListener("click", async function () {
+          await fetch("/api/apps/" + appId + "/brand", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ kit: btn.dataset.kit })
+          });
+          frame.src = frame.src;
+        });
+      });
+
+      async function refreshCrew() {
+        const response = await fetch("/api/apps/" + appId + "/crew");
+        if (!response.ok) return;
+        const crew = await response.json();
+        const roster = document.getElementById("roster");
+        roster.innerHTML = (crew.roster || []).map(function (agent) {
+          return "<li data-role='" + agent.role + "'><span class='badge role-" + agent.role + "'>" +
+            agent.role + "</span> <span>" + agent.name + "</span>" +
+            (agent.lock_path ? "<em class='lock'>" + agent.lock_path + "</em>" : "") + "</li>";
+        }).join("");
+        const locks = document.getElementById("locks");
+        locks.innerHTML = (crew.locks && crew.locks.length)
+          ? crew.locks.map(function (lock) { return "<li>" + lock.path + " · " + lock.holder_id + "</li>"; }).join("")
+          : "<li class='muted'>No paths locked — conflict-free.</li>";
+        const transcript = document.getElementById("transcript");
+        transcript.innerHTML = (crew.messages || []).map(function (msg) {
+          return "<li><span class='badge role-" + msg.role + "'>" + msg.role +
+            "</span> <span>" + msg.name + "</span><p>" + (msg.content || "").slice(0, 280) + "</p></li>";
+        }).join("");
+      }
+    </script>
+  </body>
+</html>

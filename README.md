@@ -1,8 +1,18 @@
 # Botz
 
-Named autonomous agents on [LangGraph](https://github.com/langchain-ai/langgraph), using [OpenRouter](https://openrouter.ai) as the LLM provider.
+Full-stack apps on [LangGraph](https://github.com/langchain-ai/langgraph), using [OpenRouter](https://openrouter.ai).
 
-This repo is the **foundations**: create an agent, give it a task, run that task through a small LangGraph graph. Later work (per-agent computers, agent-to-agent messaging, shared tools) is out of scope here.
+This is not a generic AI app builder. A paid plan, one prompt, and a role-bound crew generates **backend + frontend + data** — at least eight working screens, schema, and API. You are then dropped **inside** the product. Type a change in place, or **talk to every bot at once** (group voice). Exclusive file locks, human UI rules, rewind, brand kits, and share links are built into the engine.
+
+## Plans (USD/month)
+
+Payments are **not charged in v1**. The plan is stored on the user and **limits are enforced in the API**. Paid-only: no free tier.
+
+| Plan | Price | Bots | Builds / month |
+| --- | ---: | --- | --- |
+| Starter | $15 | Up to 5 | 40 |
+| Pro | $45 | Unlimited | 500 |
+| Enterprise | $200 | Unlimited | Unlimited |
 
 ## Setup
 
@@ -25,28 +35,11 @@ OPENROUTER_API_KEY=sk-or-...
 python -m botz
 ```
 
-The server binds to `0.0.0.0` and `$PORT` (default `8000`). Open http://127.0.0.1:8000
-
-You can also use the JSON API:
-
-```bash
-curl -s localhost:8000/api/agents -H 'content-type: application/json' \
-  -d '{"name":"Scout","instructions":"You research.","model_id":"openai/gpt-4o-mini"}'
-```
-
-## Models
-
-The default model is `openai/gpt-4o-mini` (inexpensive). Any OpenRouter model id works. Stronger models such as **Fable 5.2**, Claude Opus, and o1 **cost more**.
-
-The UI lists a few options; you can paste any OpenRouter id instead.
-
-## Persistence
-
-Agents and tasks are stored in SQLite (`data/botz.db` by default, overridable with `BOTZ_DB_PATH`). Local files are ephemeral on many hosts (including Render), so this is a starting point, not production storage.
+Binds to `0.0.0.0` and `$PORT` (default `8000`).
 
 ## Tests
 
-Tests compile and run the graph with an injected fake LLM. They do **not** need `OPENROUTER_API_KEY`.
+Graphs, locks, roles, UI skills, and group voice run with a fake LLM. They do **not** need `OPENROUTER_API_KEY`.
 
 ```bash
 pytest
