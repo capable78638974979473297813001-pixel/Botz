@@ -35,10 +35,16 @@ DEFAULT_PAGES: list[dict[str, str]] = [
 
 def extract_html(text: str) -> str:
     cleaned = (text or "").strip()
-    fenced = re.search(r"```(?:html)?\s*([\s\S]*?)```", cleaned)
+    fenced = re.search(r"```(?:html)?\s*([\s\S]*?)```", cleaned, re.I)
     if fenced:
         cleaned = fenced.group(1).strip()
-    return cleaned
+    start = re.search(r"(?:<!DOCTYPE html>|<html\b)", cleaned, re.I)
+    if start:
+        cleaned = cleaned[start.start() :]
+    end = re.search(r"</html\s*>", cleaned, re.I)
+    if end:
+        cleaned = cleaned[: end.end()]
+    return cleaned.strip()
 
 
 def extract_body(html: str) -> str:
@@ -79,11 +85,20 @@ def is_deep_app(html: str, pages: list[dict] | None = None) -> bool:
     lower = html.lower()
     names = [str(item.get("name") or "").lower() for item in (pages or []) if item.get("name")]
     hits = sum(1 for name in names if name and name in lower)
-    if hits >= 6:
+    controls = (
+        lower.count("<button")
+        + lower.count("<input")
+        + lower.count("<form")
+        + lower.count("<textarea")
+        + lower.count("<select")
+    )
+    if hits >= 3:
         return True
     if "location.hash" in html or "hashchange" in lower:
         return True
-    if html.count("data-page") >= 6:
+    if html.count("data-page") >= 3:
+        return True
+    if "localstorage" in lower and controls >= 3 and len(html) >= 800:
         return True
     return False
 
@@ -279,7 +294,7 @@ def compose_preview(
     product = derive_product(prompt, title)
     schema = _schema_text(files.get("schema.sql") or "", product)
     api = files.get("api.json") or files.get("architecture.md") or ""
-    candidate = files.get("index.html") or last_builder_html(contributions)
+    candidate = extract_html(files.get("index.html") or last_builder_html(contributions) or "")
     css = files.get("styles.css") or files.get("tokens.css") or ""
     page_list = _pages(pages, product)
     if candidate and is_deep_app(candidate, page_list):

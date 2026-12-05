@@ -1,6 +1,7 @@
 from botz.preview import (
     apply_in_place_change,
     compose_preview,
+    extract_html,
     fallback_app,
     is_deep_app,
     looks_generic,
@@ -34,6 +35,61 @@ def test_fallback_is_eight_screen_product():
     assert "Roboto" not in html
     assert "Ada Morse" not in html
     assert is_deep_app(html, product["pages"])
+
+
+def test_extract_html_strips_openrouter_wrapper():
+    fenced = "Here you go.\n```html\n<!DOCTYPE html><html><body>Hi</body></html>\n```\nEnjoy"
+    assert extract_html(fenced).startswith("<!DOCTYPE html>")
+    assert "Enjoy" not in extract_html(fenced)
+    bare = "Sure!\n<!DOCTYPE html><html><body>Hi</body></html>\nThanks"
+    assert extract_html(bare).startswith("<!DOCTYPE html>")
+    assert "Thanks" not in extract_html(bare)
+
+
+def test_openrouter_crew_html_lands_in_preview():
+    inner = (
+        "<!DOCTYPE html><html><body>"
+        "<h1>Yard bookings</h1>"
+        "<nav><button>Home</button><button>Bookings</button><button>People</button></nav>"
+        "<form><input name='title'><button>Save</button></form>"
+        "<script>localStorage.setItem('yard','1'); location.hash='home';</script>"
+        "</body></html>"
+    )
+    wrapped = "Sure, here is the app:\n```html\n" + inner + "\n```\nLet me know if you want edits."
+    html = compose_preview(
+        title="Yard bookings",
+        summary="Kiln slots",
+        pages=[],
+        prompt="A studio booking system for a pottery yard.",
+        contributions=[{"role": "builder", "content": wrapped}],
+    )
+    assert "Yard bookings" in html
+    assert "Sure, here is" not in html
+    assert "Let me know" not in html
+
+
+def test_unique_crew_html_without_planner_names_still_lands():
+    body = (
+        "<!DOCTYPE html><html><head><title>Clay yard</title></head><body>"
+        "<h1>Clay yard</h1>"
+        "<p>Kiln 3 is booked Friday for the cone 6 load.</p>"
+        "<form><label>Firing<input name='title'></label><button type='submit'>Book kiln</button></form>"
+        "<form><label>Notes<textarea name='notes'></textarea></label><button>Save</button></form>"
+        "<button>People</button><button>Activity</button>"
+        "<script>localStorage.setItem('clay-yard', JSON.stringify({slots:4}));</script>"
+        + ("<p>Shelf bisque, glaze, and pickup notes for this week.</p>" * 8)
+        + "</body></html>"
+    )
+    assert is_deep_app(body)
+    html = compose_preview(
+        title="Clay yard",
+        summary="Kiln book",
+        pages=[{"name": "Home"}, {"name": "Records"}],
+        prompt="A studio booking system for a pottery yard.",
+        contributions=[{"role": "builder", "content": body}],
+    )
+    assert "Kiln 3 is booked Friday" in html
+    assert "Book kiln" in html
 
 
 def test_thin_builder_html_is_replaced_by_deep_fallback():
