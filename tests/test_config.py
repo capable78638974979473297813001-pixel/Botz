@@ -35,7 +35,9 @@ def test_get_api_key_missing(monkeypatch):
         get_api_key()
         raise AssertionError("expected ConfigError")
     except ConfigError as exc:
-        assert "OPENROUTER_API_KEY" in str(exc)
+        message = str(exc)
+        assert "OPENROUTER_API_KEY" in message
+        assert "Environment" in message
 
 
 def test_get_api_key_present(monkeypatch):

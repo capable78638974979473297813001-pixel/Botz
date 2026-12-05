@@ -1,0 +1,21 @@
+# Render Blueprint for the hosted Botz web service.
+# OPENROUTER_API_KEY is never stored here. Set it in the Render Dashboard:
+# Service → Environment → Add Environment Variable.
+#
+# Free instances have an ephemeral filesystem and cannot attach a disk.
+# SQLite at data/botz.db is wiped on spin-down/restart unless you add
+# paid persistent storage (disk or Postgres) later.
+services:
+  - type: web
+    name: botz
+    runtime: python
+    plan: free
+    region: oregon
+    buildCommand: pip install .
+    startCommand: python -m botz
+    healthCheckPath: /health
+    envVars:
+      - key: BOTZ_SECRET
+        generateValue: true
+      - key: OPENROUTER_API_KEY
+        sync: false
