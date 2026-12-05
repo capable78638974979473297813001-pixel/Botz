@@ -60,6 +60,7 @@ def identity_block(product: dict[str, Any] | None) -> str:
     return (
         "Product identity (invent from this, never a kit):\n"
         f"title: {product.get('title')}\n"
+        f"layout: {product.get('layout')}\n"
         f"noun/plural: {product.get('noun')}/{product.get('plural')}\n"
         f"people: {people}\n"
         f"records: {records}\n"
@@ -95,13 +96,17 @@ def turn_prompt(
             "features, copy taken from the user's words. Never a kit.\n"
         )
     )
+    layout = (product or {}).get("layout") or "rail"
     builder_line = (
-        "RAW HTML ONLY. Complete document starting with <!DOCTYPE html>. "
-        "No markdown fences. Multi-page working app (hash routes) unique to THIS prompt. "
-        "At least eight screens named from the identity. Working forms, localStorage, "
-        "search. Warm paper, serif display. This is a product, not a demo: no App/API/Data "
-        "tabs, no 'Live workspace' eyebrow, no kit chrome. Never Ada Morse, never Morning "
-        "pottery, never Inter/Roboto, never a habit/studio/inventory kit."
+        (
+            "RAW HTML ONLY. Complete document starting with <!DOCTYPE html>. "
+            "No markdown fences. Multi-page working app (hash routes) unique to THIS prompt. "
+            "At least eight screens named from the identity. Working forms, localStorage, "
+            f"search. Match layout '{layout}' (rail, top, split, stack, or board). "
+            "Warm paper, serif display. This is a product, not a demo: no App/API/Data "
+            "tabs, no 'Live workspace' eyebrow, no kit chrome. Never Ada Morse, never Morning "
+            "pottery, never Inter/Roboto, never a habit/studio/inventory kit."
+        )
         if role == "builder" and target.endswith(".html")
         else ""
     )

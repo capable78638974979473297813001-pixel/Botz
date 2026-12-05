@@ -27,7 +27,7 @@ people, palette, and layout from the user's words.
 
 - A named type pairing: display serif (Palatino / Iowan / Georgia) + UI sans
 - Palette of paper, ink, one accent, one danger — warm light paper, not black
-- Real product chrome: left rail or top bar, main workspace, not a card stack
+- Real product chrome from this prompt's layout: left rail, top pills, right split, stacked column, or dense three-column board — never the same chrome as every other app
 - 8px spacing scale; generous padding on tables, forms, and rows (12–16px)
 - Full-stack surfaces: App (frontend), API (backend routes), Data (schema + records)
 - Working controls (forms, buttons, lists) against the data layer

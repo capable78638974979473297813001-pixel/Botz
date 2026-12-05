@@ -1,4 +1,6 @@
-from botz.product import derive_product, looks_like_spoken_edit
+from pathlib import Path
+
+from botz.product import LAYOUTS, derive_product, looks_like_spoken_edit
 from botz.preview import fallback_app
 from tests.conftest import signup
 
@@ -27,6 +29,23 @@ def test_same_prompt_is_stable():
     assert first["digest"] == second["digest"]
     assert first["records"] == second["records"]
     assert first["accent"] == second["accent"]
+
+
+def test_layouts_are_distinct():
+    assert LAYOUTS == ("rail", "top", "split", "stack", "board")
+    shell = Path("botz/shells/fullstack.html").read_text(encoding="utf-8")
+    for name in LAYOUTS:
+        assert f"body.{name}" in shell
+    assert "grid-template-columns: 220px 1fr" in shell
+    assert "grid-template-columns: 1fr 220px" in shell
+    assert "body.stack .rail button.active" in shell
+    assert "repeat(3, 1fr)" in shell
+    habit = derive_product("A two-person habit tracker with streaks.")
+    html = fallback_app(title="", summary="", pages=[], prompt="A two-person habit tracker with streaks.")
+    assert f'class="{habit["layout"]}"' in html
+    seen = {derive_product(f"unique product seed {n}").get("layout") for n in range(40)}
+    assert len(seen) >= 3
+    assert seen <= set(LAYOUTS)
 
 
 def test_fallback_is_unique_and_not_a_kit():
