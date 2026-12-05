@@ -62,7 +62,7 @@
       const prompt = document.getElementById("prompt");
 
       document.getElementById("refresh").addEventListener("click", function () {
-        frame.src = frame.src;
+        reloadPreview();
       });
       document.getElementById("device-desktop").addEventListener("click", function () {
         wrap.classList.remove("phone");
@@ -90,11 +90,16 @@
         const list = document.getElementById("transcript");
         const item = document.createElement("li");
         if (role === "user") item.className = "from-user";
-        item.innerHTML = (role === "user" ? "" : "<span class='badge role-" + role + "'>" + role + "</span>") +
+        if (role === "note") item.className = "from-note";
+        item.innerHTML = (role === "user" || role === "note" ? "" : "<span class='badge role-" + role + "'>" + role + "</span>") +
           "<p></p>";
         item.querySelector("p").textContent = text;
         list.appendChild(item);
         list.parentElement.scrollTop = list.parentElement.scrollHeight;
+      }
+
+      function reloadPreview() {
+        frame.src = "/apps/" + appId + "/preview?r=" + Date.now();
       }
 
       async function groupTalk(transcript) {
@@ -113,7 +118,7 @@
           addBubble(item.role || "crew", (item.content || "").slice(0, 220));
         });
         status.textContent = "";
-        if (body.applied_edit) frame.src = frame.src;
+        if (body.applied_edit) reloadPreview();
         speakPlaylist(body.spoken_playlist || []);
       }
 
@@ -130,8 +135,9 @@
           status.textContent = body.detail || "Edit failed.";
           return;
         }
+        addBubble("note", "Updated.");
         status.textContent = "";
-        frame.src = frame.src;
+        reloadPreview();
       }
 
       document.getElementById("dock").addEventListener("submit", async function (event) {

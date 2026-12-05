@@ -211,20 +211,22 @@ STATUS_PACKS: tuple[tuple[str, str, str], ...] = (
 
 
 def _statuses(digest: str) -> tuple[str, str, str]:
-    return _pick(STATUS_PACKS, digest, 24)
+    return _pick(STATUS_PACKS, digest, 32)
 
 
 def _seeds(prompt: str, title: str, digest: str, people: list[dict[str, str]]) -> list[dict[str, str]]:
     hint = (prompt or title or "workspace").strip()
     phrases = [part.strip(" .") for part in re.split(r"[,.;]+", hint) if len(part.strip()) > 3]
     fragments = phrases[:4] or [hint[:48] or "Opening note"]
+    words = _content_words(hint) or ["note"]
     statuses = _statuses(digest) + (_statuses(digest)[0],)
     records = []
     for index in range(8):
         base = fragments[index % len(fragments)]
         owner = people[index % len(people)]["name"]
         spin = ("now", "today", "this week", "held", "shared", "quiet", "open", "follow-up")[index]
-        title_text = f"{base[:42]} · {spin}"
+        bit = words[index % len(words)]
+        title_text = f"{base[:34]} · {bit} · {spin}"
         records.append(
             {
                 "id": f"r{index + 1}",

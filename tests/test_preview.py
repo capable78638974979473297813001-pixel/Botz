@@ -137,6 +137,17 @@ def test_two_prompts_do_not_share_seed_copy():
     )
 
 
+def test_rewritten_html_skips_banner():
+    html = (
+        "<!DOCTYPE html><html><body>"
+        "<h1>Yard</h1><p>weekly recap on the board</p>"
+        "<button>Go</button></body></html>"
+    )
+    out = apply_in_place_change(html, "Add a weekly recap on Home.")
+    assert out == html
+    assert "botz-change" not in out
+
+
 def test_in_place_change_banner():
     prompt = "A two-person habit tracker with streaks."
     product = derive_product(prompt)
@@ -147,8 +158,9 @@ def test_in_place_change_banner():
         prompt=prompt,
     )
     html = apply_in_place_change(base, "Add a weekly recap on Home.")
-    assert "Change applied" in html
+    assert "botz-change" in html
     assert "weekly recap" in html.lower()
+    assert "#FFE9C8" in html
     html2 = compose_preview(
         title=product["title"],
         summary=product["summary"],
@@ -157,5 +169,5 @@ def test_in_place_change_banner():
         contributions=[],
         edits=["Add a weekly recap on Home."],
     )
-    assert "Change applied" in html2
+    assert "weekly recap" in html2.lower()
     assert "In-place edit: Add a weekly recap" in html2
