@@ -103,6 +103,8 @@ def turn_prompt(
             "No markdown fences. Multi-page working app (hash routes) unique to THIS prompt. "
             "At least eight screens named from the identity. Working forms, localStorage, "
             f"search. Match layout '{layout}' (rail, top, split, stack, or board). "
+            "Home must match that layout: rail uses stats+cards, top a featured lead, "
+            "split a list beside people, stack a long column, board a status kanban. "
             "Warm paper, serif display. This is a product, not a demo: no App/API/Data "
             "tabs, no 'Live workspace' eyebrow, no kit chrome. Never Ada Morse, never Morning "
             "pottery, never Inter/Roboto, never a habit/studio/inventory kit."
