@@ -3,7 +3,8 @@
 {% block body_class %}gate{% endblock %}
 {% block chrome %}{% endblock %}
 {% block content %}
-<header class="gate-top">
+<div class="rail" aria-hidden="true"></div>
+<header class="mast">
   <a class="wordmark" href="/">Botz</a>
   <nav>
     <a href="/pricing">Plans</a>
@@ -13,7 +14,7 @@
 </header>
 <div class="gate-body">
   <div class="gate-card">
-    <h1>Botz</h1>
+    <p class="wordmark big">Botz</p>
     <div class="gate-actions">
       <a href="/signin">Sign in</a>
       <a class="solid" href="/signup">Create account</a>

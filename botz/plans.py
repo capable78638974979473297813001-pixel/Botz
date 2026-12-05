@@ -3,83 +3,46 @@
 from __future__ import annotations
 
 from botz.config import DEFAULT_MODEL, MODEL_CATALOG
-from botz.domain import Plan, PlanId, PlanLimitError, Role, User
-
-FULL_ROSTER: tuple[Role, ...] = (
-    Role(
-        id="planner",
-        label="Planner",
-        instructions="You plan a full-stack app: entities, screens, and API needs.",
-    ),
-    Role(
-        id="architect",
-        label="Architect",
-        instructions="You design schema.sql and backend routes. Not the visual UI.",
-    ),
-    Role(
-        id="designer",
-        label="Designer",
-        instructions="You design type, color, spacing, and CSS. Human UI, never generic AI slop.",
-    ),
-    Role(
-        id="builder",
-        label="Builder",
-        instructions="You implement the frontend that talks to the API. Follow the UI skill.",
-    ),
-    Role(
-        id="reviewer",
-        label="Reviewer",
-        instructions="You review full-stack quality in review.md. You do not implement.",
-    ),
-)
+from botz.domain import Plan, PlanId, PlanLimitError, User
 
 PLANS: dict[PlanId, Plan] = {
     "starter": Plan(
         id="starter",
         name="Starter",
         price_usd=15,
-        blurb="5 bots, 40 builds / month.",
+        blurb="Any model, 40 messages / month.",
         max_bots=5,
         max_monthly_builds=40,
         allowed_models=None,
-        roster="full",
         features=(
-            "5 bots",
-            "Full roster",
             "Any model",
-            "40 builds / month",
+            "40 messages / month",
         ),
     ),
     "pro": Plan(
         id="pro",
         name="Pro",
         price_usd=45,
-        blurb="Unlimited bots, 500 builds / month.",
+        blurb="Any model, 500 messages / month.",
         max_bots=None,
         max_monthly_builds=500,
         allowed_models=None,
-        roster="full",
         features=(
-            "Unlimited bots",
-            "Full roster",
             "Any model",
-            "500 builds / month",
+            "500 messages / month",
         ),
     ),
     "enterprise": Plan(
         id="enterprise",
         name="Enterprise",
         price_usd=200,
-        blurb="Unlimited bots and builds.",
+        blurb="Any model, unlimited messages.",
         max_bots=None,
         max_monthly_builds=None,
         allowed_models=None,
-        roster="full",
         features=(
-            "Unlimited bots",
-            "Unlimited builds",
-            "Full roster",
             "Any model",
+            "Unlimited messages",
         ),
     ),
 }
@@ -97,14 +60,6 @@ def get_plan(plan_id: str) -> Plan:
             f"Unknown plan {plan_id!r}. Choose starter, pro, or enterprise."
         )
     return PLANS[cleaned]  # type: ignore[index]
-
-
-def roster_for(plan: Plan) -> tuple[Role, ...]:
-    return FULL_ROSTER
-
-
-def role_ids_for(plan: Plan) -> frozenset[str]:
-    return frozenset(role.id for role in roster_for(plan))
 
 
 def models_for_plan(plan: Plan) -> list[dict]:
@@ -135,17 +90,6 @@ def can_choose_any_model(plan: Plan) -> bool:
     return plan.allowed_models is None
 
 
-def assert_role_allowed(plan: Plan, role: str) -> str:
-    cleaned = (role or "").strip() or "builder"
-    if cleaned not in role_ids_for(plan):
-        allowed = ", ".join(sorted(role_ids_for(plan)))
-        raise PlanLimitError(
-            f"{plan.name} uses the {plan.roster} roster ({allowed}). "
-            f"That role is not available: {cleaned}."
-        )
-    return cleaned
-
-
 def assert_model_allowed(plan: Plan, model_id: str | None) -> str:
     chosen = (model_id or "").strip() or DEFAULT_MODEL
     if plan.allowed_models is None:
@@ -156,21 +100,12 @@ def assert_model_allowed(plan: Plan, model_id: str | None) -> str:
     return chosen
 
 
-def assert_can_create_bot(plan: Plan, bot_count: int) -> None:
-    if plan.max_bots is None:
-        return
-    if bot_count >= plan.max_bots:
-        raise PlanLimitError(
-            f"{plan.name} allows up to {plan.max_bots} bots. Upgrade your plan to create more."
-        )
-
-
-def assert_can_build(plan: Plan, builds_this_month: int) -> None:
+def assert_can_talk(plan: Plan, messages_this_month: int) -> None:
     if plan.max_monthly_builds is None:
         return
-    if builds_this_month >= plan.max_monthly_builds:
+    if messages_this_month >= plan.max_monthly_builds:
         raise PlanLimitError(
-            f"{plan.name} allows {plan.max_monthly_builds} app builds per month. "
+            f"{plan.name} allows {plan.max_monthly_builds} messages per month. "
             "Upgrade your plan for more usage."
         )
 
@@ -183,8 +118,8 @@ def plan_payload(plan: Plan) -> dict:
         "price_label": f"${plan.price_usd}/mo",
         "blurb": plan.blurb,
         "max_bots": plan.max_bots,
+        "max_monthly_messages": plan.max_monthly_builds,
         "max_monthly_builds": plan.max_monthly_builds,
-        "roster": plan.roster,
         "can_choose_any_model": can_choose_any_model(plan),
         "models": models_for_plan(plan),
         "features": list(plan.features),

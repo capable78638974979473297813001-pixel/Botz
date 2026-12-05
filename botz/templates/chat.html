@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Botz{% endblock %}
+{% block body_class %}room{% endblock %}
+{% block chrome %}{% endblock %}
+{% block content %}
+<div class="rail" id="rail" aria-hidden="true"></div>
+<header class="mast">
+  <a class="wordmark" href="/">Botz</a>
+  <nav>
+    <label class="model-pick">
+      <span class="sr">Model</span>
+      <select id="model" name="model_id" form="talk" aria-label="Model">
+        {% for model in models %}
+        <option value="{{ model.id }}" {% if model.id == default_model %}selected{% endif %}>{{ model.label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <a href="/pricing">{{ user.plan }}</a>
+    <form class="inline" method="post" action="/signout">
+      <button class="ghost" type="submit">Sign out</button>
+    </form>
+  </nav>
+</header>
+<div id="log" class="sheet{% if not messages %} empty{% endif %}" role="log" aria-live="polite">{% for msg in messages %}
+  <div class="line {% if msg.role == 'user' %}you{% else %}botz{% endif %}">{{ msg.content }}</div>
+{% endfor %}</div>
+<form id="talk" class="trough" method="post" action="/talk">
+  <button id="mic" type="button" aria-label="Voice" aria-pressed="false">
+    <span class="mic-dot"></span>
+  </button>
+  <textarea
+    id="said"
+    name="content"
+    rows="1"
+    required
+    autocomplete="off"
+    aria-label="Message"
+  ></textarea>
+  <input type="hidden" name="via" id="via" value="type" />
+  <button class="send" type="submit" aria-label="Send">Send</button>
+</form>
+<p id="status" class="status" role="status"></p>
+{% endblock %}
+{% block scripts %}
+<script src="/static/voice.js?v=0.6"></script>
+<script src="/static/chat.js?v=0.6"></script>
+{% endblock %}
