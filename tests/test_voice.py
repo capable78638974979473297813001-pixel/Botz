@@ -23,6 +23,10 @@ def test_group_voice_every_bot_answers(client, stub_llm):
     speakers = [msg["role"] for msg in body["messages"] if msg.get("voice")]
     assert speakers.count("user") >= 1
     assert len([role for role in speakers if role != "user"]) >= 2
+    voiced = [item["voice"] for item in body["replies"] if item.get("voice")]
+    assert len(voiced) == len(body["replies"])
+    keys = {(item["pitch"], item["slot"]) for item in voiced}
+    assert len(keys) >= 2
 
 
 def test_voice_rejects_one_at_a_time_mode(client, stub_llm):
@@ -50,16 +54,27 @@ def test_live_page_has_group_voice_controls(client, stub_llm):
     page = client.get(built.headers["location"])
     assert page.status_code == 200
     assert 'id="mic"' in page.text
+    assert 'class="wave"' in page.text
+    assert 'id="computer-pin"' in page.text
+    assert "/static/voice.js" in page.text
     assert 'sandbox="allow-scripts allow-forms' in page.text
     assert "studio-stage" in page.text
     assert page.text.count('class="from-user"') == 1
     assert "preview-col" in page.text
     assert 'id="dock"' in page.text
-    assert "webkitSpeechRecognition" in page.text or "SpeechRecognition" in page.text
-    assert "speechSynthesis" in page.text
-    assert "/talk" in page.text
     assert "/edits" in page.text
-    assert 'mode: "group"' in page.text or "mode: 'group'" in page.text
+    script = client.get("/static/voice.js")
+    assert script.status_code == 200
+    js = script.text
+    assert "/talk" in js
+    assert "webkitSpeechRecognition" in js
+    assert "SpeechRecognition" in js
+    assert "speechSynthesis" in js
+    assert "voiceschanged" in js
+    assert "getVoices" in js
+    assert "pause" in js and "resume" in js
+    assert "__botzUtterances" in js
+    assert 'mode: "group"' in js or "mode: 'group'" in js
     lowered = page.text.lower()
     for phrase in ("group voice", "every bot answers", "whole crew", "talk to the whole crew"):
         assert phrase not in lowered

@@ -38,6 +38,17 @@ def face_for(seed: str) -> dict[str, str]:
     }
 
 
+def voice_for(seed: str) -> dict[str, float | int]:
+    """Stable rate/pitch/slot so each bot sounds different in Chrome TTS."""
+    digest = hashlib.sha256((seed or "bot").encode("utf-8")).hexdigest()
+    n = int(digest[4:8], 16)
+    return {
+        "rate": round(0.92 + (n % 7) * 0.04, 2),
+        "pitch": round(0.72 + ((n >> 3) % 10) * 0.12, 2),
+        "slot": n % 8,
+    }
+
+
 def attention_for(tasks: Iterable[Any], *, busy: bool = False) -> str:
     if busy:
         return "working"

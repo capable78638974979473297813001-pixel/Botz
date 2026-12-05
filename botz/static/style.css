@@ -458,7 +458,7 @@ button.linkish[type="submit"]:hover { color: var(--ink); opacity: 1; }
 .send {
   width: 32px;
   padding: 0;
-  background: var(--ink);
+  background: var(--bot, var(--ink));
   color: var(--paper);
 }
 .send:hover { background: var(--ink); opacity: 0.88; }
@@ -705,6 +705,100 @@ body:not(.studio):not(.gate) .nav a { text-decoration: none; color: var(--muted)
   font-size: 0.9rem;
 }
 .tools-list .state { color: var(--muted); font-size: 0.78rem; }
+
+.app-shell.compact .wordmark,
+.app-shell.compact .meta,
+.app-shell.compact .rail-label,
+.app-shell.compact .plan-link,
+.app-shell.compact .appearance,
+.app-shell.compact .account .who,
+.app-shell.compact .dot { display: none; }
+.app-shell.compact .row { justify-content: center; padding: 0.42rem 0.2rem; }
+.app-shell.compact .rail-top { justify-content: center; flex-wrap: wrap; }
+.app-shell.compact .face-stack { margin: 0 auto; }
+
+.palette {
+  position: fixed;
+  top: 12vh;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(28rem, calc(100vw - 2rem));
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 16px 40px rgba(28, 28, 25, 0.12);
+  z-index: 30;
+  padding: 0.5rem;
+}
+.palette .jump { width: 100%; margin: 0 0 0.35rem; }
+.palette-hit {
+  display: block;
+  padding: 0.45rem 0.55rem;
+  border-radius: 8px;
+  text-decoration: none;
+  font-size: 0.88rem;
+}
+.palette-hit:hover { background: var(--hover); }
+
+.wave {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 14px;
+}
+.wave i {
+  display: block;
+  width: 2px;
+  height: 5px;
+  border-radius: 1px;
+  background: currentColor;
+}
+.mic { min-width: 32px; }
+.mic.on,
+.dock.listening { color: var(--ink); }
+.dock.listening { border-color: var(--ink); }
+.mic.on .wave i:nth-child(1) { animation: bar 0.9s ease-in-out infinite; }
+.mic.on .wave i:nth-child(2) { animation: bar 0.9s ease-in-out 0.12s infinite; }
+.mic.on .wave i:nth-child(3) { animation: bar 0.9s ease-in-out 0.24s infinite; }
+.mic.on .wave i:nth-child(4) { animation: bar 0.9s ease-in-out 0.08s infinite; }
+.mic.on .wave i:nth-child(5) { animation: bar 0.9s ease-in-out 0.2s infinite; }
+@keyframes bar {
+  0%, 100% { height: 4px; }
+  50% { height: 14px; }
+}
+.dock.empty .mic { padding: 0 0.7rem; }
+.transcript li.voice p::before {
+  content: "";
+  display: inline-block;
+  width: 0.55rem;
+  height: 0.55rem;
+  margin-right: 0.35rem;
+  border-radius: 50%;
+  background: var(--line);
+  vertical-align: middle;
+}
+.face.speaking::before,
+.face.speaking::after {
+  animation: glance 0.7s ease-in-out infinite;
+}
+.comp-status {
+  min-width: 1.2rem;
+  height: 1.2rem;
+  border-radius: 999px;
+  background: var(--ok);
+  color: var(--paper);
+  font-size: 0.68rem;
+  display: inline-grid;
+  place-items: center;
+  padding: 0 0.35rem;
+  font-weight: 600;
+}
+.studio-stage.folded { grid-template-columns: minmax(0, 1fr); }
+.studio-stage.folded .computer { display: none; }
+.studio-stage.folded .chat { border-right: 0; }
+.studio-stage.takeover { grid-template-columns: minmax(0, 1fr); }
+.studio-stage.takeover .chat { display: none; }
+.studio-stage.takeover .computer { min-height: 0; }
 
 @media (max-width: 960px) {
   .app-shell { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
