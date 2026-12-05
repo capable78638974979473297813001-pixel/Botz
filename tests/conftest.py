@@ -1,4 +1,8 @@
-"""Shared test fixtures. Never require a real OpenRouter key."""
+"""Shared test fixtures. Never require a real OpenRouter key.
+
+CI may inject OPENROUTER_API_KEY from GitHub Actions secrets. Autouse fixtures
+clear it so mocked tests stay hermetic and still pass when the secret is unset.
+"""
 
 from __future__ import annotations
 
