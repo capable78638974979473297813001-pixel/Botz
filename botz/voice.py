@@ -11,7 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from botz.design import ui_contract
 from botz.domain import Agent, App, User
-from botz.preview import apply_in_place_change, thread_to_text
+from botz.preview import apply_in_place_change, edit_visible, thread_to_text
 from botz.product import looks_like_spoken_edit
 from botz.roles import ROLE_ORDER, role_contract
 from botz import store
@@ -150,7 +150,8 @@ def run_group_talk(
     html = app.preview_html
     applied_edit = False
     if looks_like_spoken_edit(cleaned) and html:
-        html = apply_in_place_change(html, cleaned)
+        if not edit_visible(html, cleaned):
+            html = apply_in_place_change(html, cleaned)
         spec.setdefault("edits", []).append(cleaned)
         applied_edit = True
     store.set_app_status(

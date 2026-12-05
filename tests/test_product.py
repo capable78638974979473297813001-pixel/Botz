@@ -16,6 +16,7 @@ def test_derived_products_are_unique_per_prompt():
     assert studio["plural"] == "bookings"
     assert stock["noun"] in {"inventory", "item", "ledger", "warehouse"}
     assert habit["accent"] != studio["accent"] or habit["layout"] != studio["layout"]
+    assert habit["layout"] != studio["layout"] or habit["statuses"] != studio["statuses"]
     assert habit["records"][0]["title"] != studio["records"][0]["title"]
     assert habit["people"][0]["name"] != "Ada Morse"
     assert studio["people"][0]["name"] != "Ada Morse"
@@ -98,5 +99,6 @@ def test_group_voice_can_apply_a_spoken_change(client, stub_llm):
     assert body["applied_edit"] is True
     preview = client.get(f"/apps/{app_id}/preview")
     assert preview.status_code == 200
-    assert "Change applied" in preview.text
     assert "weekly recap" in preview.text.lower()
+    assert "botz-change" in preview.text
+    assert "#FFE9C8" in preview.text

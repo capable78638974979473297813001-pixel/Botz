@@ -93,6 +93,13 @@ def fake_llm(state: dict) -> str:
     if stage == "assemble" or "You assemble a Botz preview" in instructions:
         return html
     if path.endswith(".html") or ((role == "builder" or "index.html" in instructions) and not path):
+        task = str(state.get("task_prompt") or "")
+        if "IN-PLACE EDIT" in task and prompt:
+            note = f"<p data-edit='1'>{prompt}</p>"
+            if "</body>" in html:
+                html = html.replace("</body>", note + "</body>", 1)
+            else:
+                html += note
         return html
     if path.endswith(".js"):
         return "document.addEventListener('hashchange', function () {});"

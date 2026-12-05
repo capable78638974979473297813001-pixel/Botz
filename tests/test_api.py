@@ -262,8 +262,8 @@ def test_in_place_edit_shows_on_live_preview(client, stub_llm):
     )
     assert edited.status_code == 200, edited.text
     html = edited.json()["preview_html"] or ""
-    assert "Change applied" in html
     assert "weekly recap" in html.lower()
+    assert "Change applied" not in html
     assert "weekly recap" in " ".join(edited.json()["spec"].get("edits") or []).lower()
 
 
@@ -326,6 +326,8 @@ def test_generation_survives_llm_failure(client, monkeypatch):
     live = client.get(f"/apps/{body['id']}/live")
     assert live.status_code == 200
     assert "studio-stage" in live.text
+    assert "from-note" in live.text
+    assert "reloadPreview" in live.text
     assert "preview-col" in live.text
     assert 'id="dock"' in live.text
     assert 'id="mic"' in live.text

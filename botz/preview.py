@@ -184,21 +184,40 @@ def _seed_activity(title: str, edits: list[str], product: dict[str, Any]) -> lis
     return items
 
 
+_EDIT_SKIP = frozenset(
+    "make with from that this have into home page add want please just then "
+    "also the app change update edit".split()
+)
+
+
+def edit_visible(html: str, prompt: str) -> bool:
+    """True when the live HTML already carries the user's edit."""
+    words = [
+        word
+        for word in re.findall(r"[a-z0-9]{4,}", (prompt or "").lower())
+        if word not in _EDIT_SKIP
+    ]
+    if not words:
+        return False
+    text = (html or "").lower()
+    hits = sum(1 for word in words[:8] if word in text)
+    return hits >= min(2, len(words))
+
+
 def apply_in_place_change(html: str, prompt: str) -> str:
-    """Visible in-app edit: banner on the live product, not a new app."""
+    """Last-resort note when the builder did not rewrite the live HTML."""
     cleaned = (prompt or "").strip()
     if not cleaned or not html:
         return html
+    if edit_visible(html, cleaned):
+        return html
     note = escape(cleaned[:220])
-    banner = (
-        '<aside class="botz-change" id="botz-change">'
-        f"<strong>Change applied</strong> {note}</aside>"
-    )
+    banner = f'<aside class="botz-change" id="botz-change">{note}</aside>'
     css = (
         "<style id='botz-change-css'>"
-        ".botz-change{position:sticky;top:0;z-index:5;padding:12px 20px;"
-        "background:#2A241C;color:#FBF7F0;font:14px/1.45 ui-rounded,ui-sans-serif,system-ui,sans-serif;}"
-        ".botz-change strong{margin-right:8px;font-family:Palatino,Georgia,serif;}"
+        ".botz-change{position:sticky;top:0;z-index:5;padding:10px 18px;"
+        "background:#FFE9C8;color:#2A241C;border-bottom:1px solid #E6DCCE;"
+        "font:14px/1.45 ui-rounded,ui-sans-serif,system-ui,sans-serif;}"
         "</style>"
     )
     out = html
@@ -324,7 +343,9 @@ def compose_preview(
             edits=edits,
         )
     if edits:
-        html = apply_in_place_change(html, edits[-1])
+        last = str(edits[-1] or "").strip()
+        if last and not edit_visible(html, last):
+            html = apply_in_place_change(html, last)
     return html
 
 
