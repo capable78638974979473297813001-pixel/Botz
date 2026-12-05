@@ -42,6 +42,8 @@ def test_fallback_is_unique_and_not_a_kit():
     assert "Morning pottery" not in html
     assert "Ada Morse" not in html
     assert "Welcome to your app" not in html
+    assert "class='cards'" in html
+    assert 'data-layer="app"' not in html
 
 
 def test_spoken_edit_cues():

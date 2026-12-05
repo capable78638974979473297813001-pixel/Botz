@@ -133,6 +133,17 @@
     .people { display: grid; gap: 1px; background: var(--line); border: 1px solid var(--line); }
     .person { background: var(--card); padding: 16px 18px; display: flex; justify-content: space-between; }
     .danger-zone { border-top: 1px solid var(--line); margin-top: 28px; padding-top: 16px; color: var(--danger); }
+    .cards {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 14px; margin-top: 8px;
+    }
+    .cards article {
+      background: var(--card); border: 1px solid var(--line); padding: 18px 18px 16px;
+      cursor: pointer; min-height: 132px;
+    }
+    .cards article h3 { margin: 0 0 8px; font-size: 20px; }
+    .cards article p { margin: 0 0 12px; color: var(--muted); font-size: 14px; }
+    body.split .cards { grid-template-columns: 1fr; }
     @media (max-width: 800px) {
       .shell { grid-template-columns: 1fr; }
       aside { border-right: 0; border-bottom: 1px solid var(--line); }
@@ -150,35 +161,17 @@
       <nav class="rail" id="rail"></nav>
     </aside>
     <main>
-      <div class="layers">
-        <button type="button" class="active" data-layer="app">App</button>
-        <button type="button" data-layer="api">API</button>
-        <button type="button" data-layer="data">Data</button>
-      </div>
-      <section class="pane show" id="layer-app">
-        <div class="topbar">
-          <div>
-            <h2 id="page-title">Home</h2>
-            <p id="page-purpose"></p>
-          </div>
-          <input class="search" id="q" placeholder="Search" />
+      <div class="topbar">
+        <div>
+          <h2 id="page-title">Home</h2>
+          <p id="page-purpose"></p>
         </div>
-        <div id="screen"></div>
-      </section>
-      <section class="pane" id="layer-api">
-        <div class="topbar"><h2>API</h2><p>Backend routes for this product.</p></div>
-        <div id="routes"></div>
-      </section>
-      <section class="pane" id="layer-data">
-        <div class="topbar"><h2>Data</h2><p>Schema and persisted rows.</p></div>
-        <h3 class="serif">Schema</h3>
-        <pre id="schema"></pre>
-        <h3 class="serif">Rows</h3>
-        <table>
-          <thead><tr><th>Title</th><th>Status</th><th>Owner</th></tr></thead>
-          <tbody id="data-rows"></tbody>
-        </table>
-      </section>
+        <input class="search" id="q" placeholder="Search" />
+      </div>
+      <div id="screen"></div>
+      <pre id="schema" hidden></pre>
+      <div id="routes" hidden></div>
+      <table hidden><tbody id="data-rows"></tbody></table>
     </main>
   </div>
   <script>
@@ -240,17 +233,20 @@
 
     function screenHome() {
       const c = counts();
-      const recent = state.activity.slice(0, 5).map(function (item) {
-        return "<li><time>" + esc(item.at) + "</time><div>" + esc(item.text) + "</div></li>";
-      }).join("") || "<li class='empty'>No activity yet.</li>";
+      const cards = state.records.slice(0, 6).map(function (row) {
+        return "<article data-id='" + esc(row.id) + "'><h3 class='serif'>" + esc(row.title) +
+          "</h3><p>" + esc((row.notes || "").slice(0, 90)) + "</p>" +
+          "<span class='chip " + esc(row.status) + (row.status === primaryStatus ? " good" : "") +
+          "'>" + esc(row.status) + "</span></article>";
+      }).join("") || "<p class='empty'>No " + esc(plural) + " yet.</p>";
       return (
         "<div class='stats'>" +
           "<div class='stat'><b>" + c.records + "</b><span>" + esc(plural) + "</span></div>" +
-          "<div class='stat'><b>" + c.onTrack + "</b><span>On track</span></div>" +
+          "<div class='stat'><b>" + c.onTrack + "</b><span>" + esc(primaryStatus) + "</span></div>" +
           "<div class='stat'><b>" + c.people + "</b><span>People</span></div>" +
         "</div>" +
         "<h3 class='serif'>" + esc(homeLabel) + "</h3>" +
-        "<ol class='timeline'>" + recent + "</ol>"
+        "<div class='cards'>" + cards + "</div>"
       );
     }
     function screenRecords() {
@@ -290,9 +286,9 @@
     function screenNew() {
       return (
         "<form class='stack' id='add-rec'>" +
-          "<label>Title<input name='title' required /></label>" +
+          "<label>" + esc(columns[0]) + "<input name='title' required /></label>" +
           "<label>Notes<input name='notes' /></label>" +
-          "<label>Owner<input name='owner' value='" + esc((state.people[0] || {}).name || "") + "' /></label>" +
+          "<label>" + esc(columns[2]) + "<input name='owner' value='" + esc((state.people[0] || {}).name || "") + "' /></label>" +
           "<button class='go' type='submit'>Create " + esc(noun) + "</button>" +
         "</form>"
       );
@@ -322,11 +318,17 @@
     function screenSettings() {
       return (
         "<form class='stack' id='set-form'>" +
-          "<label>Workspace name<input name='workspace' value='" + esc(state.workspace) + "' required /></label>" +
-          "<button class='go' type='submit'>Save settings</button>" +
+          "<label>Name<input name='workspace' value='" + esc(state.workspace) + "' required /></label>" +
+          "<button class='go' type='submit'>Save</button>" +
         "</form>" +
-        "<div class='danger-zone'><p>Danger zone</p><p class='empty'>" +
-        esc(plural) + " stay in this preview’s data layer until you rewind the app.</p></div>"
+        "<h3 class='serif'>Data</h3><pre>" + esc(P.schema || "") + "</pre>" +
+        "<h3 class='serif'>API</h3>" +
+        (P.routes || []).map(function (route) {
+          return "<div class='route'><div class='method'>" + esc(route.method || "GET") +
+            "</div><div><strong>" + esc(route.path || "") + "</strong></div></div>";
+        }).join("") +
+        "<div class='danger-zone'><p class='empty'>" +
+        esc(plural) + " stay in this preview.</p></div>"
       );
     }
 
@@ -343,6 +345,11 @@
 
     function bindScreen(name) {
       const root = document.getElementById("screen");
+      if (name === "home") {
+        root.querySelectorAll(".cards article").forEach(function (card) {
+          card.addEventListener("click", function () { go(detailSlug + "/" + card.dataset.id); });
+        });
+      }
       if (name === listSlug) {
         root.querySelectorAll("tr.clickable").forEach(function (row) {
           row.addEventListener("click", function () { go(detailSlug + "/" + row.dataset.id); });
@@ -423,10 +430,12 @@
       });
       bindScreen(name);
       const dataRows = document.getElementById("data-rows");
-      dataRows.innerHTML = state.records.map(function (row) {
-        return "<tr><td>" + esc(row.title) + "</td><td>" + esc(row.status) +
-          "</td><td>" + esc(row.owner) + "</td></tr>";
-      }).join("") || "<tr><td class='empty' colspan='3'>No rows.</td></tr>";
+      if (dataRows) {
+        dataRows.innerHTML = state.records.map(function (row) {
+          return "<tr><td>" + esc(row.title) + "</td><td>" + esc(row.status) +
+            "</td><td>" + esc(row.owner) + "</td></tr>";
+        }).join("");
+      }
     }
 
     function renderMeta() {
@@ -446,16 +455,6 @@
       btn.dataset.page = slug(page.name);
       btn.addEventListener("click", function () { go(btn.dataset.page); });
       rail.appendChild(btn);
-    });
-    document.querySelectorAll(".layers button").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        document.querySelectorAll(".layers button").forEach(function (el) {
-          el.classList.toggle("active", el === btn);
-        });
-        document.querySelectorAll(".pane").forEach(function (pane) {
-          pane.classList.toggle("show", pane.id === "layer-" + btn.dataset.layer);
-        });
-      });
     });
     var search = document.getElementById("q");
     if (search) search.placeholder = "Search " + (P.plural || "records");

@@ -32,14 +32,6 @@
               <p>{{ app.title }}</p>
             </li>
             {% endif %}
-            {% for msg in crew.messages %}
-            {% if msg.role != "user" %}
-            <li>
-              <span class="badge role-{{ msg.role }}">{{ msg.role }}</span>
-              <p>{{ msg.content[:220] }}</p>
-            </li>
-            {% endif %}
-            {% endfor %}
           </ol>
         </div>
         <form class="dock" id="dock">

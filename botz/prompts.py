@@ -99,8 +99,9 @@ def turn_prompt(
         "RAW HTML ONLY. Complete document starting with <!DOCTYPE html>. "
         "No markdown fences. Multi-page working app (hash routes) unique to THIS prompt. "
         "At least eight screens named from the identity. Working forms, localStorage, "
-        "search. Warm paper, serif display. Never Ada Morse, never Morning pottery, "
-        "never Inter/Roboto, never a habit/studio/inventory kit."
+        "search. Warm paper, serif display. This is a product, not a demo: no App/API/Data "
+        "tabs, no 'Live workspace' eyebrow, no kit chrome. Never Ada Morse, never Morning "
+        "pottery, never Inter/Roboto, never a habit/studio/inventory kit."
         if role == "builder" and target.endswith(".html")
         else ""
     )

@@ -443,7 +443,7 @@ button:disabled { opacity: 0.55; cursor: default; filter: none; }
 .tabs .on { background: var(--wash); }
 .studio-stage {
   display: grid;
-  grid-template-columns: 415px minmax(0, 1fr);
+  grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
   min-height: 0;
   background: var(--paper);
 }
@@ -485,8 +485,9 @@ button:disabled { opacity: 0.55; cursor: default; filter: none; }
 .preview-tools {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 0.4rem;
-  padding: 0.4rem 0.9rem;
+  padding: 0.4rem 1rem;
 }
 .preview-tools button, .preview-tools a {
   background: var(--white);
@@ -499,9 +500,9 @@ button:disabled { opacity: 0.55; cursor: default; filter: none; }
 }
 .preview-tools .on { background: var(--peach); border-color: transparent; }
 .canvas-frame {
-  margin: 0 0.9rem 0.9rem;
+  margin: 0 1rem 1rem;
   border: 1px solid var(--line);
-  border-radius: 18px;
+  border-radius: 20px;
   overflow: hidden;
   background: var(--white);
   box-shadow: var(--shadow);
@@ -521,9 +522,9 @@ button:disabled { opacity: 0.55; cursor: default; filter: none; }
 }
 .dock {
   display: flex;
-  gap: 0.45rem;
+  gap: 0.5rem;
   align-items: flex-end;
-  padding: 0.7rem 0.85rem 0.35rem;
+  padding: 0.85rem 0.95rem 0.45rem;
   border-top: 1px solid var(--line);
   background: var(--white);
 }
@@ -532,10 +533,10 @@ button:disabled { opacity: 0.55; cursor: default; filter: none; }
   background: var(--paper);
   color: var(--ink);
   border: 1px solid var(--line);
-  border-radius: 16px;
-  min-height: 3.1rem;
+  border-radius: 20px;
+  min-height: 3.4rem;
   resize: none;
-  padding: 0.7rem 0.85rem;
+  padding: 0.8rem 0.95rem;
 }
 .mic {
   background: var(--peach);
