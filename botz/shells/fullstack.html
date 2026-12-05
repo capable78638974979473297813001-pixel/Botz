@@ -369,20 +369,43 @@
       if (layout === "board") return screenHomeBoard();
       return screenHomeRail();
     }
-    function screenRecords() {
+    function newButton() {
+      return "<p><button class='go' id='new-rec' type='button'>New " + esc(noun) + "</button></p>";
+    }
+    function screenRecordsTable() {
       const rows = filtered();
       const body = rows.length ? rows.map(function (row) {
         return "<tr class='clickable' data-id='" + esc(row.id) + "'><td>" + esc(row.title) +
-          "</td><td><span class='chip " + esc(row.status) +
-          (row.status === primaryStatus ? " good" : "") + "'>" + esc(row.status) +
-          "</span></td><td>" + esc(row.owner) + "</td></tr>";
+          "</td><td>" + chip(row) + "</td><td>" + esc(row.owner) + "</td></tr>";
       }).join("") : "<tr><td class='empty' colspan='3'>No matching " + esc(plural) + ".</td></tr>";
       return (
-        "<p><button class='go' id='new-rec' type='button'>New " + esc(noun) + "</button></p>" +
+        newButton() +
         "<table><thead><tr><th>" + esc(columns[0]) + "</th><th>" + esc(columns[1]) +
         "</th><th>" + esc(columns[2]) + "</th></tr></thead>" +
         "<tbody id='rec-rows'>" + body + "</tbody></table>"
       );
+    }
+    function screenRecordsRows() {
+      const rows = filtered();
+      const body = rows.length ? rows.map(function (row) {
+        return "<article data-id='" + esc(row.id) + "'><h3 class='serif'>" + esc(row.title) +
+          "</h3><p>" + esc(row.owner) + "</p>" + chip(row) + "</article>";
+      }).join("") : "<p class='empty'>No matching " + esc(plural) + ".</p>";
+      return newButton() + "<div class='rows'>" + body + "</div>";
+    }
+    function screenRecordsBoard() {
+      const cols = (statuses.slice(0, 3)).map(function (st) {
+        const items = filtered().filter(function (row) { return row.status === st; }).map(card).join("") ||
+          "<p class='empty'>Empty</p>";
+        return "<div class='col'><h4>" + esc(st) + "</h4>" + items + "</div>";
+      }).join("");
+      return newButton() + "<div class='kanban'>" + cols + "</div>";
+    }
+    function screenRecords() {
+      const layout = P.layout || "rail";
+      if (layout === "board") return screenRecordsBoard();
+      if (layout === "top" || layout === "stack" || layout === "split") return screenRecordsRows();
+      return screenRecordsTable();
     }
     function screenRecord() {
       const row = state.records.find(function (item) { return item.id === state.selected; }) || state.records[0];
@@ -414,6 +437,19 @@
       );
     }
     function screenPeople() {
+      const layout = P.layout || "rail";
+      if (layout === "board" || layout === "top") {
+        return "<div class='cards'>" + state.people.map(function (person) {
+          return "<article><h3 class='serif'>" + esc(person.name) + "</h3><p>" +
+            esc(person.role) + "</p><span class='chip'>" + esc(person.email) + "</span></article>";
+        }).join("") + "</div>";
+      }
+      if (layout === "stack") {
+        return "<div class='rows'>" + state.people.map(function (person) {
+          return "<article><h3 class='serif'>" + esc(person.name) + "</h3><p>" +
+            esc(person.role) + " · " + esc(person.email) + "</p></article>";
+        }).join("") + "</div>";
+      }
       return "<div class='people'>" + state.people.map(function (person) {
         return "<div class='person'><div><strong>" + esc(person.name) +
           "</strong><div class='empty'>" + esc(person.role) + "</div></div>" +
@@ -429,6 +465,29 @@
       const c = counts();
       const total = Math.max(c.records, 1);
       const pct = Math.round((c.onTrack / total) * 100);
+      const layout = P.layout || "rail";
+      if (layout === "board") {
+        const cols = statuses.slice(0, 3).map(function (st) {
+          const n = state.records.filter(function (row) { return row.status === st; }).length;
+          return "<div class='col'><h4>" + esc(st) + "</h4><b style='font-size:28px'>" + n + "</b></div>";
+        }).join("");
+        return "<div class='kanban'>" + cols + "</div>";
+      }
+      if (layout === "split") {
+        return (
+          "<div class='home-split'><div>" +
+            "<p>" + esc(primaryStatus) + "</p><div class='bar-wrap'><div class='bar'><i style='width:" + pct + "%'></i></div></div>" +
+          "</div><div class='side'><p class='empty'>" + c.onTrack + " of " + c.records +
+          " " + esc(plural) + "</p></div></div>"
+        );
+      }
+      if (layout === "top" || layout === "stack") {
+        const rows = statuses.map(function (st) {
+          const n = state.records.filter(function (row) { return row.status === st; }).length;
+          return "<article><h3 class='serif'>" + n + "</h3><p>" + esc(st) + "</p></article>";
+        }).join("");
+        return "<div class='rows'>" + rows + "</div>";
+      }
       return (
         "<p>" + esc(primaryStatus) + "</p><div class='bar-wrap'><div class='bar'><i style='width:" + pct + "%'></i></div></div>" +
         "<p class='empty'>" + c.onTrack + " of " + c.records + " " + esc(plural) +
@@ -471,7 +530,7 @@
         });
       }
       if (name === listSlug) {
-        root.querySelectorAll("tr.clickable").forEach(function (row) {
+        root.querySelectorAll("tr.clickable, [data-id]").forEach(function (row) {
           row.addEventListener("click", function () { go(detailSlug + "/" + row.dataset.id); });
         });
         const neu = document.getElementById("new-rec");

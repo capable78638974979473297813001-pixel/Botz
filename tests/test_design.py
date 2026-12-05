@@ -63,3 +63,4 @@ def test_builder_prompt_names_layout():
     assert f"Match layout '{product['layout']}'" in text
     assert "stack, or board" in text
     assert "status kanban" in text
+    assert "List, people, and reports follow it too" in text
