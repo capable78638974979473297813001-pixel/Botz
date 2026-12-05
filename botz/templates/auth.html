@@ -3,7 +3,8 @@
 {% block body_class %}gate{% endblock %}
 {% block chrome %}{% endblock %}
 {% block content %}
-<header class="gate-top">
+<div class="rail" aria-hidden="true"></div>
+<header class="mast">
   <a class="wordmark" href="/">Botz</a>
   <nav>
     <a href="/pricing">Plans</a>
@@ -15,13 +16,10 @@
   </nav>
 </header>
 <div class="gate-body">
-  <section class="card narrow" style="text-align:left">
+  <section class="panel">
     {% if mode == "signup" %}
     <h1>Create account</h1>
     <form method="post" action="/signup">
-      {% if prompt %}
-      <input type="hidden" name="prompt" value="{{ prompt }}" />
-      {% endif %}
       <label>
         Email
         <input name="email" type="email" required autocomplete="email" />
