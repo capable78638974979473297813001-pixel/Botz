@@ -397,7 +397,6 @@ button:disabled { opacity: 0.55; cursor: default; filter: none; }
   display: none; place-items: center; z-index: 20; text-align: center; padding: 2rem;
 }
 .building.on { display: grid; }
-.building h2 { font-family: var(--display); font-size: 2rem; color: var(--ink); margin: 0 0 0.5rem; }
 
 /* Editor after first prompt: chat left, preview canvas right, prompt dock */
 .studio-root {

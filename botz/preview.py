@@ -172,15 +172,20 @@ def _routes(api: str, routes: list[dict] | None, product: dict[str, Any]) -> lis
 
 def _seed_activity(title: str, edits: list[str], product: dict[str, Any]) -> list[dict[str, str]]:
     people = product.get("people") or []
+    records = product.get("records") or []
     first = people[0]["name"] if people else "You"
+    second = people[1]["name"] if len(people) > 1 else first
+    rec0 = str((records[0] or {}).get("title") if records else title) or title
+    rec1 = str((records[1] or {}).get("title") if len(records) > 1 else rec0) or rec0
+    plural = product.get("plural") or "records"
     items = [
-        {"at": "today", "text": f"{title} opened with seed {product.get('plural') or 'records'}."},
-        {"at": "today", "text": f"{first} looked through the board."},
-        {"at": "yesterday", "text": "Schema and API routes published."},
+        {"at": "today", "text": f"{first} opened {rec0}."},
+        {"at": "today", "text": f"{second} updated {rec1}."},
+        {"at": "yesterday", "text": f"{title} started with {plural}."},
         {"at": "yesterday", "text": (product.get("summary") or title)[:120]},
     ]
     for edit in edits:
-        items.insert(0, {"at": "just now", "text": f"In-place edit: {edit.strip()[:160]}"})
+        items.insert(0, {"at": "just now", "text": edit.strip()[:160]})
     return items
 
 

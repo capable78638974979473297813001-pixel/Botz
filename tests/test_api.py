@@ -198,6 +198,8 @@ def test_html_signup_picks_plan_and_builds(client, stub_llm):
     home = client.get("/")
     assert home.status_code == 200
     assert "What should we make?" in home.text
+    assert 'id="building"' in home.text
+    assert "Building…" not in home.text
     built = client.post(
         "/apps",
         data={"prompt": "A quiet habit tracker.", "model_id": DEFAULT_MODEL},

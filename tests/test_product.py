@@ -77,6 +77,8 @@ def test_fallback_is_unique_and_not_a_kit():
     assert "Welcome to your app" not in html
     assert "class='cards'" in html
     assert 'data-layer="app"' not in html
+    assert "Schema and API routes published" not in html
+    assert "looked through the board" not in html
 
 
 def test_spoken_edit_cues():
