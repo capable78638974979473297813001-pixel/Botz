@@ -44,6 +44,7 @@ def test_product_chrome_is_light_cream():
     assert "#0f1419" not in css
     assert TOKENS["paper"].lower() == "#fff8ee"
     assert "Product chrome is light, warm, and airy" in " ".join(DESIGN_RULES)
+    assert "never App/API/Data demo tabs" in " ".join(DESIGN_RULES)
     assert "grid-template-columns: 300px minmax(0, 1fr)" in css
     assert "grid-template-rows: 44px 1fr" in css
     assert "from-note" in css

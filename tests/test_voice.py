@@ -52,6 +52,7 @@ def test_live_page_has_group_voice_controls(client, stub_llm):
     assert 'id="mic"' in page.text
     assert 'sandbox="allow-scripts allow-forms' in page.text
     assert "studio-stage" in page.text
+    assert page.text.count('class="from-user"') == 1
     assert "preview-col" in page.text
     assert 'id="dock"' in page.text
     assert "webkitSpeechRecognition" in page.text or "SpeechRecognition" in page.text
