@@ -214,8 +214,10 @@ def test_generated_app_is_deep_fullstack(client, stub_llm):
     assert len(spec["pages"]) >= 8
     assert len(spec["entities"]) >= 2
     assert len(spec["routes"]) >= 6
+    assert spec.get("kit") == "habits"
     assert "location.hash" in html
     assert "People" in html
+    assert "Habits" in html
     assert "CREATE TABLE" in html
     assert "Welcome to your app" not in html
     preview = client.get(f"/apps/{created.json()['id']}/preview")

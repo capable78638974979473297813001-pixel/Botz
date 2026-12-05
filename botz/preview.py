@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from botz.design import TOKENS
+from botz.product import generic_pages, generic_routes, pick_kit, seed_records
 
 SHELL_PATH = Path(__file__).parent / "shells" / "fullstack.html"
 
@@ -188,40 +189,6 @@ def _routes(api: str, routes: list[dict] | None) -> list[dict[str, str]]:
     return [dict(item) for item in DEFAULT_ROUTES]
 
 
-def _seed_records(title: str, prompt: str) -> list[dict[str, str]]:
-    hint = (prompt or title or "workspace").strip()[:72]
-    stems = (
-        ("Morning stretch", "on-track", "Ada"),
-        ("No screens after nine", "at-risk", "Bo"),
-        ("Walk the block", "on-track", "Ada"),
-        ("Write one paragraph", "paused", "Bo"),
-        ("Water first", "on-track", "Ada"),
-        ("Inbox to zero Friday", "at-risk", "Bo"),
-        ("Weekly recap", "on-track", "Nia"),
-        ("Shared check-in", "on-track", "Ada"),
-    )
-    records = []
-    for index, (name, status, owner) in enumerate(stems, start=1):
-        records.append(
-            {
-                "id": f"r{index}",
-                "title": name,
-                "status": status,
-                "owner": owner,
-                "notes": f"{hint} — {name.lower()}.",
-            }
-        )
-    return records
-
-
-def _seed_people() -> list[dict[str, str]]:
-    return [
-        {"id": "p1", "name": "Ada Morse", "role": "Owner", "email": "ada@studio"},
-        {"id": "p2", "name": "Bo Ellison", "role": "Editor", "email": "bo@studio"},
-        {"id": "p3", "name": "Nia Park", "role": "Reviewer", "email": "nia@studio"},
-    ]
-
-
 def _seed_activity(title: str, edits: list[str]) -> list[dict[str, str]]:
     items = [
         {"at": "today", "text": f"{title} workspace opened with seed records."},
@@ -283,18 +250,29 @@ def fallback_app(
 ) -> str:
     """Eight-screen full-stack product: hash routes, seed data, App/API/Data."""
     safe_title = escape(title or "Untitled")
-    page_list = _pages(pages)
+    kit = pick_kit(prompt, title)
+    page_list = kit["pages"] if generic_pages(pages) else _pages(pages)
     edit_list = [str(item).strip() for item in (edits or []) if str(item).strip()]
+    schema_text = _schema_text(schema)
+    if schema_text == DEFAULT_SCHEMA:
+        schema_text = kit["schema"]
+    route_list = kit["routes"] if generic_routes(routes) else _routes(api, routes)
     payload = {
         "title": title or "Untitled",
         "summary": summary or "",
         "pages": page_list,
-        "schema": _schema_text(schema),
-        "routes": _routes(api, routes),
-        "records": _seed_records(title, prompt),
-        "people": _seed_people(),
+        "schema": schema_text,
+        "routes": route_list,
+        "records": seed_records(kit, prompt, title),
+        "people": kit["people"],
         "activity": _seed_activity(title or "Untitled", edit_list),
         "edits": edit_list,
+        "noun": kit["noun"],
+        "plural": kit["plural"],
+        "listSlug": kit["list_slug"],
+        "detailSlug": kit["detail_slug"],
+        "columns": kit["columns"],
+        "homeLabel": kit["home_label"],
     }
     payload_json = json.dumps(payload).replace("<", "\\u003c")
     html = SHELL_PATH.read_text(encoding="utf-8")
@@ -311,8 +289,10 @@ def fallback_app(
         "DISPLAY": "display",
         "UI": "ui",
     }
+    tokens = dict(TOKENS)
+    tokens["accent"] = kit["accent"]
     for placeholder, key in token_keys.items():
-        html = html.replace(f"__TOKEN_{placeholder}__", str(TOKENS[key]))
+        html = html.replace(f"__TOKEN_{placeholder}__", str(tokens[key]))
     return html
 
 

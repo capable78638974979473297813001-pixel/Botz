@@ -11,7 +11,8 @@ from concurrent.futures import ThreadPoolExecutor
 
 from botz.design import ui_contract
 from botz.domain import Agent, App, User
-from botz.preview import thread_to_text
+from botz.preview import apply_in_place_change, thread_to_text
+from botz.product import looks_like_spoken_edit
 from botz.roles import ROLE_ORDER, role_contract
 from botz import store
 
@@ -146,18 +147,25 @@ def run_group_talk(
         "last_transcript": cleaned,
         "last_speakers": [item["role"] for item in spoken],
     }
+    html = app.preview_html
+    applied_edit = False
+    if looks_like_spoken_edit(cleaned) and html:
+        html = apply_in_place_change(html, cleaned)
+        spec.setdefault("edits", []).append(cleaned)
+        applied_edit = True
     store.set_app_status(
         app.id,
         app.status if app.status == "completed" else "completed",
         title=app.title,
         spec=json.dumps(spec, indent=2),
-        preview_html=app.preview_html,
+        preview_html=html,
     )
     return {
         "mode": "group",
         "transcript": cleaned,
         "replies": spoken,
         "messages": thread,
+        "applied_edit": applied_edit,
         "spoken_playlist": [
             f"{item['name']} ({item['role']}): {item['spoken']}" for item in spoken
         ],

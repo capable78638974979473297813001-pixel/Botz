@@ -27,6 +27,7 @@ from botz.preview import (
     compose_preview,
     files_map,
 )
+from botz.product import specialize
 from botz.prompts import planner_instructions, turn_instructions, turn_prompt
 from botz.roles import ROLE_ORDER, default_file_for
 from botz import store
@@ -324,22 +325,30 @@ def compile_app_builder_graph(
         edits = [str(item).strip() for item in (state.get("edits") or []) if str(item).strip()]
         if state.get("editing") and state.get("prompt"):
             edits.append(str(state["prompt"]).strip())
+        pages, entities, routes, kit = specialize(
+            prompt=state["prompt"],
+            title=title,
+            pages=state.get("pages") or [],
+            entities=state.get("entities") or [],
+            routes=state.get("routes") or [],
+        )
         html = compose_preview(
             title=title,
             summary=summary,
-            pages=state.get("pages") or [],
+            pages=pages,
             prompt=state["prompt"],
             contributions=state.get("contributions") or [],
             files=files,
-            routes=state.get("routes") or [],
+            routes=routes,
             edits=edits,
         )
         spec = {
             "title": title,
             "summary": summary,
-            "pages": state.get("pages") or [],
-            "entities": state.get("entities") or [],
-            "routes": state.get("routes") or [],
+            "pages": pages,
+            "entities": entities,
+            "routes": routes,
+            "kit": kit["id"],
             "roles": state.get("planned_roles") or [],
             "agent_ids": state.get("agent_ids") or [],
             "messages": state.get("messages") or [],

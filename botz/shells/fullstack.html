@@ -166,6 +166,12 @@
   </div>
   <script>
     const P = __PAYLOAD__;
+    const noun = P.noun || "record";
+    const plural = P.plural || "records";
+    const listSlug = P.listSlug || "records";
+    const detailSlug = P.detailSlug || "record";
+    const columns = P.columns || ["Title", "Status", "Owner"];
+    const homeLabel = P.homeLabel || "This week";
     const key = "botz-fs:" + (P.title || "app") + ":" + location.pathname;
     const saved = JSON.parse(localStorage.getItem(key) || "null");
     const state = saved || {
@@ -220,11 +226,11 @@
       }).join("") || "<li class='empty'>No activity yet.</li>";
       return (
         "<div class='stats'>" +
-          "<div class='stat'><b>" + c.records + "</b><span>Records</span></div>" +
+          "<div class='stat'><b>" + c.records + "</b><span>" + esc(plural) + "</span></div>" +
           "<div class='stat'><b>" + c.onTrack + "</b><span>On track</span></div>" +
           "<div class='stat'><b>" + c.people + "</b><span>People</span></div>" +
         "</div>" +
-        "<h3 class='serif'>Recent activity</h3>" +
+        "<h3 class='serif'>" + esc(homeLabel) + "</h3>" +
         "<ol class='timeline'>" + recent + "</ol>"
       );
     }
@@ -234,16 +240,17 @@
         return "<tr class='clickable' data-id='" + esc(row.id) + "'><td>" + esc(row.title) +
           "</td><td><span class='chip " + esc(row.status) + "'>" + esc(row.status) +
           "</span></td><td>" + esc(row.owner) + "</td></tr>";
-      }).join("") : "<tr><td class='empty' colspan='3'>No matching records.</td></tr>";
+      }).join("") : "<tr><td class='empty' colspan='3'>No matching " + esc(plural) + ".</td></tr>";
       return (
-        "<p><button class='go' id='new-rec' type='button'>New record</button></p>" +
-        "<table><thead><tr><th>Title</th><th>Status</th><th>Owner</th></tr></thead>" +
+        "<p><button class='go' id='new-rec' type='button'>New " + esc(noun) + "</button></p>" +
+        "<table><thead><tr><th>" + esc(columns[0]) + "</th><th>" + esc(columns[1]) +
+        "</th><th>" + esc(columns[2]) + "</th></tr></thead>" +
         "<tbody id='rec-rows'>" + body + "</tbody></table>"
       );
     }
     function screenRecord() {
       const row = state.records.find(function (item) { return item.id === state.selected; }) || state.records[0];
-      if (!row) return "<p class='empty'>Create a record first.</p>";
+      if (!row) return "<p class='empty'>Create a " + esc(noun) + " first.</p>";
       state.selected = row.id;
       return (
         "<form class='stack' id='edit-rec'>" +
@@ -266,7 +273,7 @@
           "<label>Title<input name='title' required /></label>" +
           "<label>Notes<input name='notes' /></label>" +
           "<label>Owner<input name='owner' value='" + esc((state.people[0] || {}).name || "") + "' /></label>" +
-          "<button class='go' type='submit'>Create record</button>" +
+          "<button class='go' type='submit'>Create " + esc(noun) + "</button>" +
         "</form>"
       );
     }
@@ -288,8 +295,8 @@
       const pct = Math.round((c.onTrack / total) * 100);
       return (
         "<p>On-track share</p><div class='bar-wrap'><div class='bar'><i style='width:" + pct + "%'></i></div></div>" +
-        "<p class='empty'>" + c.onTrack + " of " + c.records + " records are on track across " +
-        c.people + " people.</p>"
+        "<p class='empty'>" + c.onTrack + " of " + c.records + " " + esc(plural) +
+        " are on track across " + c.people + " people.</p>"
       );
     }
     function screenSettings() {
@@ -298,31 +305,32 @@
           "<label>Workspace name<input name='workspace' value='" + esc(state.workspace) + "' required /></label>" +
           "<button class='go' type='submit'>Save settings</button>" +
         "</form>" +
-        "<div class='danger-zone'><p>Danger zone</p><p class='empty'>Records stay in this preview’s data layer until you rewind the app.</p></div>"
+        "<div class='danger-zone'><p>Danger zone</p><p class='empty'>" +
+        esc(plural) + " stay in this preview’s data layer until you rewind the app.</p></div>"
       );
     }
 
     const screens = {
       home: screenHome,
-      records: screenRecords,
-      record: screenRecord,
       "new": screenNew,
       people: screenPeople,
       activity: screenActivity,
       reports: screenReports,
       settings: screenSettings
     };
+    screens[listSlug] = screenRecords;
+    screens[detailSlug] = screenRecord;
 
     function bindScreen(name) {
       const root = document.getElementById("screen");
-      if (name === "records") {
+      if (name === listSlug) {
         root.querySelectorAll("tr.clickable").forEach(function (row) {
-          row.addEventListener("click", function () { go("record/" + row.dataset.id); });
+          row.addEventListener("click", function () { go(detailSlug + "/" + row.dataset.id); });
         });
         const neu = document.getElementById("new-rec");
         if (neu) neu.addEventListener("click", function () { go("new"); });
       }
-      if (name === "record") {
+      if (name === detailSlug) {
         const form = document.getElementById("edit-rec");
         if (form) form.addEventListener("submit", function (event) {
           event.preventDefault();
@@ -334,14 +342,14 @@
           row.notes = form.notes.value.trim();
           log("Updated " + row.title);
           persist();
-          render();
+          renderApp();
         });
         const del = document.getElementById("del-rec");
         if (del) del.addEventListener("click", function () {
           state.records = state.records.filter(function (item) { return item.id !== state.selected; });
-          log("Removed a record");
+          log("Removed a " + noun);
           persist();
-          go("records");
+          go(listSlug);
         });
       }
       if (name === "new") {
@@ -358,7 +366,7 @@
           });
           log("Created " + form.title.value.trim());
           persist();
-          go("record/" + id);
+          go(detailSlug + "/" + id);
         });
       }
       if (name === "settings") {
@@ -369,7 +377,7 @@
           document.getElementById("brand-title").textContent = state.workspace;
           log("Renamed workspace to " + state.workspace);
           persist();
-          render();
+          renderApp();
         });
       }
     }
@@ -378,7 +386,7 @@
       const hash = (location.hash || "#home").replace(/^#/, "");
       const parts = hash.split("/");
       let name = parts[0] || "home";
-      if (name === "record" && parts[1]) state.selected = parts[1];
+      if (name === detailSlug && parts[1]) state.selected = parts[1];
       if (!screens[name]) name = slug((P.pages[0] || {}).name || "home");
       if (!screens[name]) name = "home";
       state.page = name;
@@ -430,7 +438,7 @@
     document.getElementById("q").addEventListener("input", function (event) {
       state.query = event.target.value;
       persist();
-      if (state.page === "records") renderApp();
+      if (state.page === listSlug) renderApp();
     });
     window.addEventListener("hashchange", renderApp);
     renderMeta();

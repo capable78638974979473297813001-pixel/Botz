@@ -76,6 +76,7 @@
       </p>
     </aside>
 
+    <ul class="speakers" id="speakers" aria-label="Who answered this turn"></ul>
     <form class="dock" id="dock">
       <button type="button" class="ghost" id="toggle-overlay" aria-label="Crew overlay">Crew</button>
       <button type="button" class="mic" id="mic" aria-label="Talk to the whole crew">Talk (group)</button>
@@ -121,6 +122,14 @@
         status.textContent = names
           ? names + " answered together (" + body.replies.length + ")."
           : body.replies.length + " bots answered this turn.";
+        const speakers = document.getElementById("speakers");
+        speakers.innerHTML = (body.replies || []).map(function (item) {
+          return "<li class='badge role-" + item.role + "'>" + item.name + "</li>";
+        }).join("");
+        if (body.applied_edit) {
+          status.textContent += " Change applied in the app.";
+          frame.src = frame.src;
+        }
         speakPlaylist(body.spoken_playlist || []);
         await refreshCrew();
       }

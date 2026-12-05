@@ -18,10 +18,10 @@ def test_fallback_is_eight_screen_product():
     assert "<h1 id=\"brand-title\">Habit Garden</h1>" in html
     assert "location.hash" in html
     assert "hashchange" in html
-    for name in ("Home", "Records", "People", "Activity", "Reports", "Settings"):
+    for name in ("Home", "Habits", "People", "Activity", "Reports", "Settings"):
         assert name in html
-    assert "/api/records" in html
-    assert "CREATE TABLE records" in html
+    assert "/api/habits" in html
+    assert "CREATE TABLE habits" in html
     assert "Welcome to your app" not in html
     assert "lorem ipsum" not in html.lower()
     assert "font-family: Inter" not in html
