@@ -29,7 +29,7 @@ people, palette, and layout from the user's words.
 - Palette of paper, ink, one accent, one danger — warm light paper, not black
 - Real product chrome from this prompt's layout: left rail, top pills, right split, stacked column, or dense three-column board — never the same chrome as every other app
 - 8px spacing scale; generous padding on tables, forms, and rows (12–16px)
-- Full-stack surfaces: App (frontend), API (backend routes), Data (schema + records)
+- Working records, forms, and routes. Schema and API live in Settings — never App/API/Data demo tabs
 - Working controls (forms, buttons, lists) against the data layer
 - Distinctive layout for this product, not a template everyone has seen
 - At least eight named screens with hash routes: Home, list, Detail, New, People, Activity, Reports, Settings

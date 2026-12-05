@@ -19,7 +19,7 @@ DESIGN_RULES: tuple[str, ...] = (
     "No purple-to-blue SaaS gradients, glassmorphism, or emoji feature grids.",
     "No centered Welcome-to-your-app heroes or three equal icon cards.",
     "Use paper, ink, one accent, one danger. 8px spacing. Distinct layout: left rail, top pills, right split, stacked column, or dense board.",
-    "Preview must expose App, API, and Data — not a no-code widget.",
+    "Working records, forms, and routes in the product — schema lives in Settings, never App/API/Data demo tabs.",
     "At least eight named screens with hash routes, seed records, search, detail, people, activity, reports, and settings.",
     "Product chrome is light, warm, and airy — never dark-brooding.",
     "Each generated app is unique to the prompt. Never reuse a habit, studio, or inventory kit.",
