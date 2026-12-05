@@ -29,11 +29,32 @@ Local development reads `OPENROUTER_API_KEY` from `.env` (via python-dotenv). Ge
 OPENROUTER_API_KEY=sk-or-...
 ```
 
+## Hosted Botz (Render)
+
+The live app does **not** read GitHub Actions secrets. Paste `OPENROUTER_API_KEY` on the **Render service Environment page**, not in this repo and not in chat.
+
+`render.yaml` describes the web service. It binds to `0.0.0.0:$PORT`. The key is declared with `sync: false` so Render prompts for it in the dashboard.
+
+### Add the OpenRouter key on Render
+
+1. Open [Render Dashboard](https://dashboard.render.com) and select the **botz** web service.
+2. Go to **Environment**.
+3. **Add Environment Variable**.
+4. Key: `OPENROUTER_API_KEY` (must match exactly).
+5. Value: the same OpenRouter key you already have. Save.
+6. Redeploy if Render does not deploy automatically after save.
+
+Until that variable is set, the site still boots (`GET /health` is ok) but builds and agent runs fail with a missing-key error.
+
+Blueprint apply (after this file is on the branch Render uses):
+
+[Apply Blueprint](https://dashboard.render.com/blueprint/new?repo=https://github.com/capable78638974979473297813001-pixel/Botz)
+
 ## GitHub Actions secret
 
-CI reads the same name from GitHub Actions secrets (`secrets.OPENROUTER_API_KEY`). It is not stored in the repo. Local runs still use `.env`; this secret is only for GitHub Actions.
+CI reads the same name from GitHub Actions secrets (`secrets.OPENROUTER_API_KEY`). That value is **only for GitHub Actions**. It is not injected into Render or any other host.
 
-To add it (repo admin):
+To add it for CI (repo admin):
 
 1. Open the repository on GitHub.
 2. **Settings → Secrets and variables → Actions**.

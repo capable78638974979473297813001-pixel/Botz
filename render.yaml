@@ -1,0 +1,19 @@
+# Render Blueprint for the hosted Botz web service.
+# OPENROUTER_API_KEY is never stored here. Set it in the Render Dashboard:
+# Service → Environment → Add Environment Variable.
+services:
+  - type: web
+    name: botz
+    runtime: python
+    plan: free
+    region: oregon
+    buildCommand: pip install .
+    startCommand: python -m botz
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12"
+      - key: BOTZ_SECRET
+        generateValue: true
+      - key: OPENROUTER_API_KEY
+        sync: false
