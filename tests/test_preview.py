@@ -27,6 +27,8 @@ def test_fallback_is_eight_screen_product():
     assert "Welcome to your app" not in html
     assert "Live workspace" not in html
     assert "on-track" not in html
+    assert "data-layer" not in html
+    assert "class='cards'" in html or 'class="cards"' in html
     assert "lorem ipsum" not in html.lower()
     assert "font-family: Inter" not in html
     assert "Roboto" not in html

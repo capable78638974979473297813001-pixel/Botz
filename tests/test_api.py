@@ -330,6 +330,8 @@ def test_generation_survives_llm_failure(client, monkeypatch):
     assert 'id="dock"' in live.text
     assert 'id="mic"' in live.text
     assert "canvas-frame" in live.text
+    assert "CREATE TABLE" not in live.text
+    assert "DOCTYPE html" not in live.text.lower() or live.text.lower().count("doctype html") == 1
 
 
 def test_compile_task_graph_importable_without_key():
