@@ -815,6 +815,21 @@ def edit_app_form(request: Request, app_id: str, prompt: str = Form()):
     return RedirectResponse(f"/apps/{app_id}/live", status_code=303)
 
 
+PREVIEW_SANDBOX_HEADERS = {
+    "Content-Security-Policy": (
+        "sandbox allow-scripts allow-forms allow-modals allow-popups; "
+        "base-uri 'none'"
+    ),
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+    "X-Frame-Options": "SAMEORIGIN",
+}
+
+
+def _sandboxed_preview(html: str) -> HTMLResponse:
+    return HTMLResponse(html, headers=PREVIEW_SANDBOX_HEADERS)
+
+
 @app.get("/s/{token}", response_class=HTMLResponse)
 def shared_preview(token: str):
     try:
@@ -822,7 +837,7 @@ def shared_preview(token: str):
     except NotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     html = app_row.preview_html or "<!DOCTYPE html><html><body><p>Empty share.</p></body></html>"
-    return HTMLResponse(html)
+    return _sandboxed_preview(html)
 
 
 @app.get("/apps/{app_id}/preview", response_class=HTMLResponse)
@@ -838,7 +853,7 @@ def app_preview(request: Request, app_id: str):
     html = app_row.preview_html or (
         "<!DOCTYPE html><html><body><p>Preview not ready yet.</p></body></html>"
     )
-    return HTMLResponse(html)
+    return _sandboxed_preview(html)
 
 
 @app.get("/agents/{agent_id}", response_class=HTMLResponse)

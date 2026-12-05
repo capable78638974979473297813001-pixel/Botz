@@ -50,6 +50,7 @@ def test_live_page_has_group_voice_controls(client, stub_llm):
     page = client.get(built.headers["location"])
     assert page.status_code == 200
     assert "Talk to every bot at once" in page.text or "whole crew" in page.text or "Talk (group)" in page.text
+    assert 'sandbox="allow-scripts allow-forms' in page.text
     assert "webkitSpeechRecognition" in page.text or "SpeechRecognition" in page.text
     assert "speechSynthesis" in page.text
     assert "/talk" in page.text

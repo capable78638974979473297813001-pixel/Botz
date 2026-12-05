@@ -252,6 +252,8 @@ def test_share_and_rewind(client, stub_llm):
     preview = client.get(f"/s/{token}")
     assert preview.status_code == 200
     assert "Habit Garden" in preview.text or "<html" in preview.text.lower()
+    csp = preview.headers.get("content-security-policy", "")
+    assert "sandbox" in csp
 
 
 def test_compile_task_graph_importable_without_key():

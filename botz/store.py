@@ -129,12 +129,39 @@ def _connect(path: str | Path | None = None) -> sqlite3.Connection:
     conn.execute("PRAGMA foreign_keys = ON")
     conn.execute("PRAGMA busy_timeout = 5000")
     conn.executescript(_SCHEMA)
-    cols = {row[1] for row in conn.execute("PRAGMA table_info(apps)").fetchall()}
-    if "share_token" not in cols:
-        conn.execute("ALTER TABLE apps ADD COLUMN share_token TEXT")
-    if "brand_json" not in cols:
-        conn.execute("ALTER TABLE apps ADD COLUMN brand_json TEXT")
+    _migrate(conn)
+    conn.commit()
     return conn
+
+
+def _table_cols(conn: sqlite3.Connection, table: str) -> set[str]:
+    return {row[1] for row in conn.execute(f"PRAGMA table_info({table})").fetchall()}
+
+
+def _add_column(conn: sqlite3.Connection, table: str, name: str, ddl: str) -> None:
+    if name not in _table_cols(conn, table):
+        conn.execute(f"ALTER TABLE {table} ADD COLUMN {ddl}")
+
+
+def _migrate(conn: sqlite3.Connection) -> None:
+    """Add columns that CREATE TABLE IF NOT EXISTS will not attach to old tables."""
+    _add_column(conn, "apps", "share_token", "share_token TEXT")
+    _add_column(conn, "apps", "brand_json", "brand_json TEXT")
+    _add_column(conn, "agents", "user_id", "user_id TEXT")
+    _add_column(conn, "agents", "app_id", "app_id TEXT")
+    _add_column(conn, "agents", "role", "role TEXT DEFAULT 'builder'")
+    if "role" in _table_cols(conn, "agents"):
+        conn.execute(
+            "UPDATE agents SET role = 'builder' WHERE role IS NULL OR role = ''"
+        )
+    first_user = conn.execute(
+        "SELECT id FROM users ORDER BY created_at LIMIT 1"
+    ).fetchone()
+    if first_user:
+        conn.execute(
+            "UPDATE agents SET user_id = ? WHERE user_id IS NULL OR user_id = ''",
+            (first_user["id"],),
+        )
 
 
 def _user_from_row(row: sqlite3.Row) -> User:
@@ -148,12 +175,13 @@ def _user_from_row(row: sqlite3.Row) -> User:
 
 
 def _agent_from_row(row: sqlite3.Row) -> Agent:
+    keys = row.keys()
     return Agent(
         id=row["id"],
-        user_id=row["user_id"],
-        app_id=row["app_id"],
+        user_id=row["user_id"] if "user_id" in keys and row["user_id"] else "",
+        app_id=row["app_id"] if "app_id" in keys else None,
         name=row["name"],
-        role=row["role"],
+        role=(row["role"] if "role" in keys and row["role"] else "builder"),
         instructions=row["instructions"],
         model_id=row["model_id"],
         created_at=row["created_at"],
@@ -505,8 +533,11 @@ def set_app_status(
     preview_html: str | None = None,
     error: str | None = None,
 ) -> App:
-    get_app(app_id)
+    current = get_app(app_id)
     completed_at = _now() if status in {"completed", "failed"} else None
+    next_spec = spec if spec is not None else current.spec
+    next_preview = preview_html if preview_html is not None else current.preview_html
+    next_error = error if status == "failed" else None
     with _connect() as conn:
         conn.execute(
             """
@@ -515,7 +546,7 @@ def set_app_status(
                 preview_html = ?, error = ?, completed_at = ?
             WHERE id = ?
             """,
-            (status, title, spec, preview_html, error, completed_at, app_id),
+            (status, title, next_spec, next_preview, next_error, completed_at, app_id),
         )
     return get_app(app_id)
 

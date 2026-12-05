@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="/static/style.css" />
   </head>
   <body class="live-root">
-    <iframe class="live-frame" title="Generated full-stack app" src="/apps/{{ app.id }}/preview"></iframe>
+    <iframe class="live-frame" title="Generated full-stack app" src="/apps/{{ app.id }}/preview" sandbox="allow-scripts allow-forms allow-modals allow-popups" referrerpolicy="no-referrer"></iframe>
 
     <aside class="overlay" id="overlay">
       <header class="overlay-head">

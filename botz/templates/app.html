@@ -58,7 +58,7 @@
 <section class="card preview-wrap">
   <h1>Generated preview</h1>
   <p class="muted">A rendered preview of what the crew produced — not a full IDE.</p>
-  <iframe class="preview" title="Generated app preview" src="/apps/{{ app.id }}/preview"></iframe>
+  <iframe class="preview" title="Generated app preview" src="/apps/{{ app.id }}/preview" sandbox="allow-scripts allow-forms allow-modals allow-popups" referrerpolicy="no-referrer"></iframe>
 </section>
 {% endif %}
 {% endblock %}
