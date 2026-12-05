@@ -32,9 +32,9 @@
           <li>
             {% set face = faces_by_id.get(msg.agent_id) %}
             <span class="face sm {{ (face.shape if face else 'circle') }}" style="--face: {{ face.color if face else '#6B5344' }}"></span>
-            <div class="event">
+            <div class="event {{ msg.write or '' }}">
               <div class="who-line"><b>{{ msg.name or msg.role }}</b><em>{{ msg.role }}</em></div>
-              <span>{{ msg.write or "wrote" }} <code>{{ msg.path }}</code></span>
+              <span>{{ msg.write or "wrote" }} <code>{{ msg.path }}</code>{% if msg.write == "reassigned" and msg.owner_role %} → {{ msg.owner_role }}{% elif msg.write == "rejected" and msg.owner_role %} ({{ msg.owner_role }}){% endif %}</span>
             </div>
           </li>
           {% else %}
@@ -72,8 +72,16 @@
       </span>
     </div>
     <div class="computer-body" id="files-pane">
+      <ul class="lock-list" id="roster-list">
+        {% for bot in crew.roster %}
+        <li>
+          <span>{{ bot.name }} · {{ bot.role }}</span>
+          <span class="{% if bot.working %}held{% else %}muted{% endif %}">{{ bot.lock_path or (bot.working and "working") or "" }}</span>
+        </li>
+        {% endfor %}
+      </ul>
       {% if crew.locks %}
-      <ul class="lock-list">
+      <ul class="lock-list" id="lock-list">
         {% for lock in crew.locks %}
         <li>
           <code>{{ lock.path }}</code>
@@ -81,8 +89,10 @@
         </li>
         {% endfor %}
       </ul>
+      {% else %}
+      <ul class="lock-list" id="lock-list" hidden></ul>
       {% endif %}
-      <ul class="file-list">
+      <ul class="file-list" id="file-list">
         {% for file in crew.files %}
         <li>
           <code>{{ file.path }}</code>
@@ -183,6 +193,47 @@
     frame.src = "/apps/" + appId + "/preview?r=" + Date.now();
   }
 
+  function renderComputer(crew) {
+    const roster = document.getElementById("roster-list");
+    const locks = document.getElementById("lock-list");
+    if (roster && crew.roster) {
+      roster.innerHTML = "";
+      crew.roster.forEach(function (bot) {
+        const item = document.createElement("li");
+        const who = document.createElement("span");
+        who.textContent = (bot.name || "") + " · " + (bot.role || "");
+        const held = document.createElement("span");
+        held.className = bot.working ? "held" : "muted";
+        held.textContent = bot.lock_path || (bot.working ? "working" : "");
+        item.appendChild(who);
+        item.appendChild(held);
+        roster.appendChild(item);
+      });
+    }
+    if (locks) {
+      locks.innerHTML = "";
+      const rows = crew.locks || [];
+      locks.hidden = rows.length === 0;
+      rows.forEach(function (lock) {
+        const item = document.createElement("li");
+        const code = document.createElement("code");
+        code.textContent = lock.path;
+        const held = document.createElement("span");
+        held.className = "held";
+        held.textContent = lock.holder_name || lock.holder_id || "";
+        item.appendChild(code);
+        item.appendChild(held);
+        locks.appendChild(item);
+      });
+    }
+  }
+
+  async function refreshComputer() {
+    const response = await fetch("/api/apps/" + appId + "/crew");
+    if (!response.ok) return;
+    renderComputer(await response.json());
+  }
+
   async function groupTalk(transcript) {
     status.textContent = "Listening…";
     const response = await fetch("/api/apps/" + appId + "/talk", {
@@ -200,6 +251,7 @@
     });
     status.textContent = "";
     if (body.applied_edit) reloadPreview();
+    await refreshComputer();
     speakPlaylist(body.spoken_playlist || []);
   }
 
@@ -219,6 +271,7 @@
     addBubble("note", "Updated.");
     status.textContent = "";
     reloadPreview();
+    await refreshComputer();
   }
 
   document.getElementById("dock").addEventListener("submit", async function (event) {

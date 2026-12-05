@@ -15,7 +15,7 @@
       <span class="face {{ bot.face.shape }}{% if bot.attention == 'working' %} working{% endif %}" style="--face: {{ bot.face.color }}"></span>
       <span class="meta">
         <strong>{{ bot.name }}</strong>
-        <span>{{ bot.role }}</span>
+        <span>{{ bot.role }}{% if bot.lock_path %} · {{ bot.lock_path }}{% endif %}</span>
       </span>
       <span class="dot" aria-hidden="true"></span>
     </a>

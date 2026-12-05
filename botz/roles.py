@@ -76,6 +76,39 @@ def assert_role_may_write(role: str, path: str) -> str:
     return cleaned
 
 
+def mentioned_files(prompt: str) -> list[str]:
+    """Return owned filenames that appear in a user prompt, ROLE_ORDER first."""
+    text = (prompt or "").lower()
+    found: list[str] = []
+    seen: set[str] = set()
+    for role in ROLE_ORDER:
+        for path in ROLE_FILES.get(role) or ():
+            if path.lower() in text and path not in seen:
+                found.append(path)
+                seen.add(path)
+    return found
+
+
+def path_for_prompt(role: str, prompt: str) -> str:
+    """Pick a write path. Prefer this role's mentioned file, else any mention."""
+    mentioned = mentioned_files(prompt)
+    for path in mentioned:
+        if owner_role_for(path) == role:
+            return path
+    if mentioned:
+        return mentioned[0]
+    return ROLE_PRIMARY.get(role) or default_file_for(role)
+
+
+def roles_for_edit(prompt: str) -> tuple[str, ...]:
+    """Roles that should run an in-place edit. Filename mentions win."""
+    mentioned = mentioned_files(prompt)
+    if mentioned:
+        wanted = {owner_role_for(path) for path in mentioned}
+        return tuple(role for role in ROLE_ORDER if role in wanted)
+    return ("designer", "builder")
+
+
 def role_contract(role: str) -> str:
     files = ", ".join(ROLE_FILES.get(role) or ())
     work = ROLE_WORK.get(role, "stay in role")
@@ -87,6 +120,7 @@ def role_contract(role: str) -> str:
     return (
         f"You are ONLY the {role}. You may write these files: {files}. "
         f"Your work: {work}. "
+        "You take an exclusive lock on your file; two bots cannot share a file. "
         "Reject out-of-role work; do not edit another role's files. "
         f"Other ownership: {'; '.join(others)}."
     )

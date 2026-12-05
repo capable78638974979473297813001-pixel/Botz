@@ -2,7 +2,7 @@
 
 Multi-agent coordination on [LangGraph](https://github.com/langchain-ai/langgraph), using [OpenRouter](https://openrouter.ai). Hosted on Render.
 
-Roster of bots, 1:1 threads, group chats, tools, and exclusive file locks. Role stickiness is enforced in the domain.
+Roster of bots, 1:1 threads, group chats, tools, and exclusive file locks. Two bots cannot share a file. Role stickiness is enforced in the domain: out-of-role work is rejected or reassigned to the owning bot. The studio roster, group thread, and computer panel show who holds a lock and who is working.
 
 ## Plans (USD/month)
 

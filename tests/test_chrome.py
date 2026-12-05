@@ -23,6 +23,7 @@ def test_attention_from_task_status():
     assert attention_for([Task("pending")]) == "needs"
     assert attention_for([Task("failed")]) == "needs"
     assert attention_for([Task("completed")]) == ""
+    assert attention_for([Task("completed")], busy=True) == "working"
 
 
 def test_studio_html_has_roster_and_no_grok_claim(client):

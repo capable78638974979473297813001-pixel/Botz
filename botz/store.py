@@ -725,6 +725,26 @@ def list_file_locks(app_id: str) -> list[FileLock]:
     return [_lock_from_row(row) for row in rows]
 
 
+def list_file_locks_for_user(user_id: str) -> list[FileLock]:
+    with _connect() as conn:
+        rows = conn.execute(
+            """
+            SELECT file_locks.* FROM file_locks
+            JOIN apps ON apps.id = file_locks.app_id
+            WHERE apps.user_id = ?
+            ORDER BY file_locks.path
+            """,
+            (user_id,),
+        ).fetchall()
+    return [_lock_from_row(row) for row in rows]
+
+
+def release_all_file_locks(app_id: str) -> int:
+    with _connect() as conn:
+        cur = conn.execute("DELETE FROM file_locks WHERE app_id = ?", (app_id,))
+        return cur.rowcount
+
+
 def snapshot_version(app_id: str, label: str) -> AppVersion:
     app = get_app(app_id)
     files = {item.path: item.content for item in list_files(app_id)}

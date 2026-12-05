@@ -350,6 +350,39 @@ def test_generation_survives_llm_failure(client, monkeypatch):
     assert "DOCTYPE html" not in live.text.lower() or live.text.lower().count("doctype html") == 1
 
 
+def test_studio_shows_lock_holders_and_roster_paths(client, stub_llm):
+    signup(client, plan="starter")
+    created = client.post(
+        "/api/apps", json={"prompt": "A bakery preorder board."}
+    )
+    assert created.status_code == 201
+    app_id = created.json()["id"]
+    crew = client.get(f"/api/apps/{app_id}/crew")
+    assert crew.status_code == 200
+    body = crew.json()
+    paths = {lock["path"] for lock in body["locks"]}
+    assert "index.html" in paths
+    assert "schema.sql" in paths
+    holders = [lock["holder_id"] for lock in body["locks"]]
+    assert holders
+    assert len(set(holders)) == len(holders)
+    assert all(lock.get("holder_name") for lock in body["locks"])
+    roster_locks = {bot["lock_path"] for bot in body["roster"] if bot.get("lock_path")}
+    assert "schema.sql" in roster_locks
+    live = client.get(f"/apps/{app_id}/live")
+    assert live.status_code == 200
+    assert 'id="roster-list"' in live.text
+    assert 'id="lock-list"' in live.text
+    assert "schema.sql" in live.text
+    assert "architect" in live.text
+    computer = client.get(f"/apps/{app_id}")
+    assert computer.status_code == 200
+    assert "schema.sql" in computer.text
+    home = client.get("/")
+    assert home.status_code == 200
+    assert "spec.json" in home.text or "index.html" in home.text
+
+
 def test_compile_task_graph_importable_without_key():
     graph = compile_task_graph()
     assert graph is not None

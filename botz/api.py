@@ -53,7 +53,7 @@ from botz import store
 ROOT = Path(__file__).parent
 templates = Jinja2Templates(directory=str(ROOT / "templates"))
 
-app = FastAPI(title="Botz", version="0.3.0")
+app = FastAPI(title="Botz", version="0.4.0")
 app.mount("/static", StaticFiles(directory=str(ROOT / "static")), name="static")
 
 
@@ -260,13 +260,23 @@ def _studio_ctx(request: Request, user: User, **extra):
     by_agent: dict[str, list] = {}
     for task in tasks:
         by_agent.setdefault(task.agent_id, []).append(task)
+    held: dict[str, str] = {}
+    busy_ids: set[str] = set()
+    for app_row in apps:
+        for lock in store.list_file_locks(app_row.id):
+            held[lock.holder_id] = lock.path
+            if app_row.status == "running":
+                busy_ids.add(lock.holder_id)
     roster = []
     for agent in agents:
         roster.append(
             {
                 **_agent_payload(agent),
                 "face": face_for(agent.id),
-                "attention": attention_for(by_agent.get(agent.id, [])),
+                "lock_path": held.get(agent.id),
+                "attention": attention_for(
+                    by_agent.get(agent.id, []), busy=agent.id in busy_ids
+                ),
             }
         )
     groups = []
@@ -473,6 +483,7 @@ def _crew_payload(app_row, user: User) -> dict:
     spec = payload.get("spec") or {}
     locks = store.list_file_locks(app_row.id)
     holders = {lock.holder_id: lock for lock in locks}
+    names = {agent["id"]: agent["name"] for agent in payload["agents"]}
     roster = []
     for agent in payload["agents"]:
         lock = holders.get(agent["id"])
@@ -481,6 +492,7 @@ def _crew_payload(app_row, user: User) -> dict:
                 **agent,
                 "badge": agent["role"],
                 "lock_path": lock.path if lock else None,
+                "working": bool(lock) and app_row.status == "running",
             }
         )
     return {
@@ -490,10 +502,13 @@ def _crew_payload(app_row, user: User) -> dict:
             {
                 "path": lock.path,
                 "holder_id": lock.holder_id,
+                "holder_name": names.get(lock.holder_id, lock.holder_id),
                 "claimed_at": lock.claimed_at,
             }
             for lock in locks
         ],
+        "writes": spec.get("writes") or [],
+        "coordination": spec.get("coordination") or [],
         "messages": spec.get("messages") or [],
         "versions": [
             {
@@ -879,6 +894,7 @@ def app_page(request: Request, app_id: str):
             user,
             app=app_row,
             payload=payload,
+            crew=crew,
             stages=stages,
             pipeline=("planned", "spawned", "built", "assembled"),
             files=payload.get("files") or [],
