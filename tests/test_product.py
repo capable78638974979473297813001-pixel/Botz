@@ -52,6 +52,11 @@ def test_layouts_are_distinct():
     assert "class='lead'" in shell
     assert "function screenHomeTop" in shell
     assert "function screenHomeStack" in shell
+    assert "function screenRecordsBoard" in shell
+    assert "function screenRecordsRows" in shell
+    assert "function screenRecordsTable" in shell
+    assert "layout === \"board\" || layout === \"top\"" in shell
+    assert "layout === \"top\" || layout === \"stack\"" in shell
 
 
 def test_fallback_is_unique_and_not_a_kit():
