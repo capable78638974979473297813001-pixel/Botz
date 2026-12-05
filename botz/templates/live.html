@@ -78,7 +78,7 @@
 
     <form class="dock" id="dock">
       <button type="button" class="ghost" id="toggle-overlay" aria-label="Crew overlay">Crew</button>
-      <button type="button" class="mic" id="mic" aria-label="Talk to the whole crew">Talk</button>
+      <button type="button" class="mic" id="mic" aria-label="Talk to the whole crew">Talk (group)</button>
       <input id="prompt" name="prompt" autocomplete="off" placeholder="Type a change, or press Talk so every bot answers together…" />
       <button type="submit">Send</button>
     </form>
@@ -97,9 +97,10 @@
       function speakPlaylist(lines) {
         if (!window.speechSynthesis || !lines || !lines.length) return;
         window.speechSynthesis.cancel();
-        lines.forEach(function (line) {
+        lines.forEach(function (line, index) {
           const utter = new SpeechSynthesisUtterance(line);
           utter.rate = 1.02;
+          utter.pitch = 0.82 + (index % 5) * 0.14;
           window.speechSynthesis.speak(utter);
         });
       }
@@ -116,7 +117,10 @@
           status.textContent = body.detail || "Voice failed.";
           return;
         }
-        status.textContent = body.replies.length + " bots answered this turn.";
+        const names = (body.replies || []).map(function (item) { return item.name; }).join(", ");
+        status.textContent = names
+          ? names + " answered together (" + body.replies.length + ")."
+          : body.replies.length + " bots answered this turn.";
         speakPlaylist(body.spoken_playlist || []);
         await refreshCrew();
       }

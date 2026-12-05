@@ -97,7 +97,10 @@ def test_builder_graph_runs_without_api_key():
         }
     )
     assert output["title"] == "Habit Garden"
-    assert "<h1>Habit Garden</h1>" in output["preview_html"]
+    assert "Habit Garden" in output["preview_html"]
+    assert "<h1" in output["preview_html"]
+    assert "location.hash" in output["preview_html"]
+    assert len(output["pages"]) >= 8
     assert len(output["agent_ids"]) == 5
     assert store.count_agents(user.id) == 5
     assert "assembled" in output["stages"]

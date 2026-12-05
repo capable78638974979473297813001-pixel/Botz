@@ -203,6 +203,42 @@ def test_signup_html_requires_plan_field(client):
     assert "free" not in page.text.lower() or "paid-only" in page.text.lower()
 
 
+def test_generated_app_is_deep_fullstack(client, stub_llm):
+    signup(client, plan="starter")
+    created = client.post(
+        "/api/apps", json={"prompt": "A two-person habit tracker with streaks."}
+    )
+    html = created.json()["preview_html"] or ""
+    spec = created.json()["spec"]
+    assert created.status_code == 201
+    assert len(spec["pages"]) >= 8
+    assert len(spec["entities"]) >= 2
+    assert len(spec["routes"]) >= 6
+    assert "location.hash" in html
+    assert "People" in html
+    assert "CREATE TABLE" in html
+    assert "Welcome to your app" not in html
+    preview = client.get(f"/apps/{created.json()['id']}/preview")
+    assert preview.status_code == 200
+    assert "hashchange" in preview.text
+
+
+def test_in_place_edit_shows_on_live_preview(client, stub_llm):
+    signup(client, plan="starter")
+    app_id = client.post(
+        "/api/apps", json={"prompt": "A studio booking system."}
+    ).json()["id"]
+    edited = client.post(
+        f"/api/apps/{app_id}/edits",
+        json={"prompt": "Add a weekly recap on Home."},
+    )
+    assert edited.status_code == 200, edited.text
+    html = edited.json()["preview_html"] or ""
+    assert "Change applied" in html
+    assert "weekly recap" in html.lower()
+    assert "weekly recap" in " ".join(edited.json()["spec"].get("edits") or []).lower()
+
+
 def test_share_and_rewind(client, stub_llm):
     signup(client, plan="starter")
     app_id = client.post(

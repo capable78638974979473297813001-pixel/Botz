@@ -20,6 +20,7 @@ DESIGN_RULES: tuple[str, ...] = (
     "No centered Welcome-to-your-app heroes or three equal icon cards.",
     "Use paper, ink, one accent, one danger. 8px spacing. Rail plus main workspace.",
     "Preview must expose App, API, and Data — not a no-code widget.",
+    "At least eight named screens with hash routes, seed records, search, detail, people, activity, reports, and settings.",
 )
 
 FORBIDDEN_UI: tuple[str, ...] = (

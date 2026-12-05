@@ -46,7 +46,7 @@
       <ul class="list">
         {% for app in apps %}
         <li>
-          <a href="/apps/{{ app.id }}">{{ app.title or app.prompt[:60] }}</a>
+          <a href="/apps/{{ app.id }}/live">{{ app.title or app.prompt[:60] }}</a>
           <span class="status {{ app.status }}">{{ app.status }}</span>
         </li>
         {% endfor %}

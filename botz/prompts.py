@@ -68,8 +68,9 @@ def turn_prompt(
     )
     builder_line = (
         "HTML is a multi-page working app (hash routes): Home, Records, Detail, New, "
-        "People, Activity, Reports, Settings. Serif display, paper/ink, rail + workspace, "
-        "working forms and seed data. Generated UIs must not look generic or AI-made."
+        "People, Activity, Reports, Settings. Include seed records, search, App/API/Data "
+        "layers. Serif display, paper/ink, rail + workspace, working forms. "
+        "Generated UIs must not look generic or AI-made."
         if role == "builder"
         else ""
     )

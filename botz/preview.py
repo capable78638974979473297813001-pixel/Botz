@@ -5,9 +5,65 @@ from __future__ import annotations
 import json
 import re
 from html import escape
+from pathlib import Path
 from typing import Any
 
 from botz.design import TOKENS
+
+SHELL_PATH = Path(__file__).parent / "shells" / "fullstack.html"
+
+GENERIC_MARKERS = (
+    "welcome to your app",
+    "get started in seconds",
+    "lorem ipsum",
+    "emoji feature",
+)
+
+DEFAULT_PAGES: list[dict[str, str]] = [
+    {"name": "Home", "purpose": "Dashboard with counts and recent activity."},
+    {"name": "Records", "purpose": "Searchable list of primary records."},
+    {"name": "Record", "purpose": "Detail and edit a single record."},
+    {"name": "New", "purpose": "Create a record."},
+    {"name": "People", "purpose": "Members and roles."},
+    {"name": "Activity", "purpose": "Audit trail of changes."},
+    {"name": "Reports", "purpose": "Summaries over the data layer."},
+    {"name": "Settings", "purpose": "Workspace name, appearance, danger zone."},
+]
+
+DEFAULT_ENTITIES: list[dict[str, Any]] = [
+    {"name": "Record", "fields": ["title", "status", "owner", "notes"]},
+    {"name": "Person", "fields": ["name", "role", "email"]},
+]
+
+DEFAULT_ROUTES: list[dict[str, str]] = [
+    {"method": "GET", "path": "/api/records", "purpose": "List records"},
+    {"method": "POST", "path": "/api/records", "purpose": "Create a record"},
+    {"method": "GET", "path": "/api/records/:id", "purpose": "Fetch one record"},
+    {"method": "PATCH", "path": "/api/records/:id", "purpose": "Update a record"},
+    {"method": "DELETE", "path": "/api/records/:id", "purpose": "Remove a record"},
+    {"method": "GET", "path": "/api/people", "purpose": "List people"},
+    {"method": "GET", "path": "/api/activity", "purpose": "Audit trail"},
+    {"method": "GET", "path": "/api/reports", "purpose": "Aggregates"},
+]
+
+DEFAULT_SCHEMA = """CREATE TABLE records (
+  id TEXT PRIMARY KEY,
+  title TEXT NOT NULL,
+  status TEXT NOT NULL,
+  owner TEXT,
+  notes TEXT
+);
+CREATE TABLE people (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  role TEXT,
+  email TEXT
+);
+CREATE TABLE activity (
+  id TEXT PRIMARY KEY,
+  at TEXT,
+  text TEXT
+);"""
 
 
 def extract_html(text: str) -> str:
@@ -25,6 +81,17 @@ def extract_body(html: str) -> str:
     return html
 
 
+def looks_generic(html: str) -> bool:
+    lower = (html or "").lower()
+    if any(marker in lower for marker in GENERIC_MARKERS):
+        return True
+    if re.search(r"font-family[^;}{]*\binter\b", lower):
+        return True
+    if re.search(r"font-family[^;}{]*\broboto\b", lower):
+        return True
+    return False
+
+
 def looks_like_app(html: str) -> bool:
     if not html:
         return False
@@ -37,6 +104,21 @@ def looks_like_app(html: str) -> bool:
         token in lower
         for token in ("<button", "<input", "<textarea", "<select", "localstorage")
     )
+
+
+def is_deep_app(html: str, pages: list[dict] | None = None) -> bool:
+    if not looks_like_app(html) or looks_generic(html):
+        return False
+    lower = html.lower()
+    names = [str(item.get("name") or "").lower() for item in (pages or []) if item.get("name")]
+    hits = sum(1 for name in names if name and name in lower)
+    if hits >= 6:
+        return True
+    if "location.hash" in html or "hashchange" in lower:
+        return True
+    if html.count("data-page") >= 6:
+        return True
+    return False
 
 
 def last_builder_html(contributions: list[dict]) -> str:
@@ -60,6 +142,134 @@ def files_map(files: list[Any]) -> dict[str, str]:
     return out
 
 
+def _pages(pages: list[dict] | None) -> list[dict[str, str]]:
+    cleaned = []
+    for item in pages or []:
+        if isinstance(item, dict) and item.get("name"):
+            cleaned.append(
+                {
+                    "name": str(item.get("name")),
+                    "purpose": str(item.get("purpose") or ""),
+                }
+            )
+    if len(cleaned) < 8:
+        return [dict(page) for page in DEFAULT_PAGES]
+    return cleaned
+
+
+def _schema_text(raw: str) -> str:
+    text = (raw or "").strip()
+    if "create table" in text.lower():
+        return text
+    return DEFAULT_SCHEMA
+
+
+def _routes(api: str, routes: list[dict] | None) -> list[dict[str, str]]:
+    if routes:
+        out = []
+        for item in routes:
+            if isinstance(item, dict) and (item.get("path") or item.get("method")):
+                out.append(
+                    {
+                        "method": str(item.get("method") or "GET"),
+                        "path": str(item.get("path") or ""),
+                        "purpose": str(item.get("purpose") or ""),
+                    }
+                )
+        if out:
+            return out
+    if api:
+        try:
+            parsed = json.loads(api)
+            if isinstance(parsed, list):
+                return _routes("", parsed)
+        except json.JSONDecodeError:
+            return [{"method": "GET", "path": "/api/records", "purpose": api[:180]}]
+    return [dict(item) for item in DEFAULT_ROUTES]
+
+
+def _seed_records(title: str, prompt: str) -> list[dict[str, str]]:
+    hint = (prompt or title or "workspace").strip()[:72]
+    stems = (
+        ("Morning stretch", "on-track", "Ada"),
+        ("No screens after nine", "at-risk", "Bo"),
+        ("Walk the block", "on-track", "Ada"),
+        ("Write one paragraph", "paused", "Bo"),
+        ("Water first", "on-track", "Ada"),
+        ("Inbox to zero Friday", "at-risk", "Bo"),
+        ("Weekly recap", "on-track", "Nia"),
+        ("Shared check-in", "on-track", "Ada"),
+    )
+    records = []
+    for index, (name, status, owner) in enumerate(stems, start=1):
+        records.append(
+            {
+                "id": f"r{index}",
+                "title": name,
+                "status": status,
+                "owner": owner,
+                "notes": f"{hint} — {name.lower()}.",
+            }
+        )
+    return records
+
+
+def _seed_people() -> list[dict[str, str]]:
+    return [
+        {"id": "p1", "name": "Ada Morse", "role": "Owner", "email": "ada@studio"},
+        {"id": "p2", "name": "Bo Ellison", "role": "Editor", "email": "bo@studio"},
+        {"id": "p3", "name": "Nia Park", "role": "Reviewer", "email": "nia@studio"},
+    ]
+
+
+def _seed_activity(title: str, edits: list[str]) -> list[dict[str, str]]:
+    items = [
+        {"at": "today", "text": f"{title} workspace opened with seed records."},
+        {"at": "today", "text": "Ada logged a morning stretch."},
+        {"at": "yesterday", "text": "Bo marked screens-after-nine as at-risk."},
+        {"at": "yesterday", "text": "Schema and API routes published."},
+    ]
+    for edit in edits:
+        items.insert(0, {"at": "just now", "text": f"In-place edit: {edit.strip()[:160]}"})
+    return items
+
+
+def apply_in_place_change(html: str, prompt: str) -> str:
+    """Visible in-app edit: banner on the live product, not a new app."""
+    cleaned = (prompt or "").strip()
+    if not cleaned or not html:
+        return html
+    note = escape(cleaned[:220])
+    banner = (
+        '<aside class="botz-change" id="botz-change">'
+        f"<strong>Change applied</strong> {note}</aside>"
+    )
+    css = (
+        "<style id='botz-change-css'>"
+        ".botz-change{position:sticky;top:0;z-index:5;padding:10px 16px;"
+        "background:#1c1712;color:#f4efe4;font:14px/1.4 ui-sans-serif,system-ui,sans-serif;}"
+        ".botz-change strong{margin-right:8px;font-family:Palatino,Georgia,serif;}"
+        "</style>"
+    )
+    out = html
+    if "id='botz-change-css'" not in out and 'id="botz-change-css"' not in out:
+        if "</head>" in out:
+            out = out.replace("</head>", css + "</head>", 1)
+        else:
+            out = css + out
+    if 'id="botz-change"' in out:
+        out = re.sub(
+            r'<aside class="botz-change"[^>]*>[\s\S]*?</aside>',
+            banner,
+            out,
+            count=1,
+        )
+        return out
+    if re.search(r"<body[^>]*>", out, re.I):
+        return re.sub(r"(<body[^>]*>)", r"\1" + banner, out, count=1, flags=re.I)
+    return banner + out
+
+
 def fallback_app(
     *,
     title: str,
@@ -68,242 +278,42 @@ def fallback_app(
     prompt: str,
     schema: str = "",
     api: str = "",
+    routes: list[dict] | None = None,
+    edits: list[str] | None = None,
 ) -> str:
-    """Full-stack product UI: rail, workspace, API, data — not a landing page."""
+    """Eight-screen full-stack product: hash routes, seed data, App/API/Data."""
     safe_title = escape(title or "Untitled")
-    safe_summary = escape(summary or "")
-    page_list = pages or [
-        {"name": "Records", "purpose": "Primary workspace."},
-        {"name": "API", "purpose": "Backend routes."},
-        {"name": "Data", "purpose": "Schema and rows."},
-    ]
-    pages_json = json.dumps(
-        [
-            {
-                "name": str(item.get("name") or "Page"),
-                "purpose": str(item.get("purpose") or ""),
-            }
-            for item in page_list
-            if isinstance(item, dict)
-        ]
-    )
-    schema_js = json.dumps(schema or "CREATE TABLE records (id TEXT PRIMARY KEY, title TEXT, notes TEXT);")
-    api_js = json.dumps(
-        api
-        or '[{"method":"GET","path":"/api/records","purpose":"List"},'
-        '{"method":"POST","path":"/api/records","purpose":"Create"},'
-        '{"method":"DELETE","path":"/api/records/:id","purpose":"Remove"}]'
-    )
-    paper = TOKENS["paper"]
-    ink = TOKENS["ink"]
-    muted = TOKENS["muted"]
-    line = TOKENS["line"]
-    accent = TOKENS["accent"]
-    danger = TOKENS["danger"]
-    card = TOKENS["card"]
-    display = TOKENS["display"]
-    ui = TOKENS["ui"]
-    return f"""<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>{safe_title}</title>
-  <style>
-    :root {{
-      --paper: {paper}; --ink: {ink}; --muted: {muted}; --line: {line};
-      --accent: {accent}; --danger: {danger}; --card: {card};
-    }}
-    * {{ box-sizing: border-box; }}
-    html, body {{ height: 100%; }}
-    body {{
-      margin: 0;
-      background: var(--paper);
-      color: var(--ink);
-      font-family: {ui};
-      font-size: 15px;
-      line-height: 1.5;
-    }}
-    h1, h2, .brand-type {{
-      font-family: {display};
-      font-weight: 500;
-      letter-spacing: -0.02em;
-    }}
-    .shell {{
-      display: grid;
-      grid-template-columns: 232px 1fr;
-      min-height: 100%;
-    }}
-    aside {{
-      padding: 28px 22px;
-      border-right: 1px solid var(--line);
-      background: var(--card);
-    }}
-    .mark {{
-      font-family: {display};
-      font-size: 13px;
-      letter-spacing: 0.16em;
-      text-transform: uppercase;
-      color: var(--accent);
-      margin: 0 0 18px;
-    }}
-    aside h1 {{ font-size: 28px; line-height: 1.15; margin: 0 0 8px; }}
-    aside p {{ color: var(--muted); margin: 0 0 28px; font-size: 14px; }}
-    .rail button {{
-      display: block; width: 100%; text-align: left;
-      font: inherit; background: none; border: 0; color: var(--ink);
-      padding: 10px 0; cursor: pointer; border-bottom: 1px solid var(--line);
-    }}
-    .rail button.active {{ color: var(--accent); }}
-    main {{ padding: 32px 40px 48px; }}
-    .tabs {{ display: flex; gap: 8px; margin-bottom: 24px; }}
-    .tabs button {{
-      font: inherit; font-size: 13px; letter-spacing: 0.08em;
-      text-transform: uppercase; border: 1px solid var(--line);
-      background: transparent; padding: 8px 14px; cursor: pointer;
-    }}
-    .tabs button.active {{ background: var(--accent); color: {paper}; border-color: var(--accent); }}
-    table {{ width: 100%; border-collapse: collapse; }}
-    th, td {{ text-align: left; padding: 14px 16px; border-bottom: 1px solid var(--line); }}
-    th {{ font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }}
-    form {{ display: grid; grid-template-columns: 1fr 1fr auto; gap: 12px; margin: 0 0 24px; align-items: end; }}
-    label {{ font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }}
-    input {{
-      width: 100%; font: inherit; padding: 12px 14px; margin-top: 6px;
-      border: 1px solid var(--line); background: var(--card); color: var(--ink);
-    }}
-    .go {{
-      font: inherit; background: var(--accent); color: {paper};
-      border: 0; padding: 12px 18px; cursor: pointer;
-    }}
-    .kill {{ font: inherit; border: 0; background: none; color: var(--danger); cursor: pointer; }}
-    pre {{
-      white-space: pre-wrap; background: var(--card); border: 1px solid var(--line);
-      padding: 16px; font-size: 13px;
-    }}
-    .route {{
-      display: grid; grid-template-columns: 72px 1fr; gap: 12px;
-      padding: 12px 0; border-bottom: 1px solid var(--line);
-    }}
-    .method {{ font-size: 12px; letter-spacing: 0.08em; color: var(--accent); }}
-    .empty {{ color: var(--muted); padding: 16px 0; }}
-    .pane {{ display: none; }}
-    .pane.show {{ display: block; }}
-  </style>
-</head>
-<body>
-  <div class="shell">
-    <aside>
-      <p class="mark">Full-stack</p>
-      <h1>{safe_title}</h1>
-      <p>{safe_summary}</p>
-      <nav class="rail" id="rail"></nav>
-    </aside>
-    <main>
-      <div class="tabs">
-        <button type="button" class="active" data-pane="app">App</button>
-        <button type="button" data-pane="api">API</button>
-        <button type="button" data-pane="data">Data</button>
-      </div>
-      <section class="pane show" id="pane-app">
-        <form id="add">
-          <label>Title<input name="title" required /></label>
-          <label>Notes<input name="notes" /></label>
-          <button class="go" type="submit">Save record</button>
-        </form>
-        <table>
-          <thead><tr><th>Title</th><th>Notes</th><th></th></tr></thead>
-          <tbody id="rows"></tbody>
-        </table>
-      </section>
-      <section class="pane" id="pane-api">
-        <div id="routes"></div>
-      </section>
-      <section class="pane" id="pane-data">
-        <h2 class="brand-type">Schema</h2>
-        <pre id="schema"></pre>
-        <p class="empty">Rows persist in this preview’s data layer.</p>
-      </section>
-    </main>
-  </div>
-  <script>
-    const pages = {pages_json};
-    const schema = {schema_js};
-    let routes = {api_js};
-    if (typeof routes === "string") {{
-      try {{ routes = JSON.parse(routes); }} catch (e) {{
-        routes = [{{ method: "GET", path: "/api/records", purpose: routes }}];
-      }}
-    }}
-    const key = "botz-data:" + location.pathname;
-    const state = JSON.parse(localStorage.getItem(key) || "{{}}");
-    state.page = state.page || (pages[0] && pages[0].name) || "Records";
-    state.items = state.items || [];
-    function save() {{ localStorage.setItem(key, JSON.stringify(state)); }}
-    function showPane(id) {{
-      document.querySelectorAll(".pane").forEach(function (el) {{ el.classList.remove("show"); }});
-      document.querySelectorAll(".tabs button").forEach(function (el) {{
-        el.classList.toggle("active", el.dataset.pane === id);
-      }});
-      document.getElementById("pane-" + id).classList.add("show");
-    }}
-    document.querySelectorAll(".tabs button").forEach(function (btn) {{
-      btn.addEventListener("click", function () {{ showPane(btn.dataset.pane); }});
-    }});
-    const rail = document.getElementById("rail");
-    pages.forEach(function (page) {{
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.textContent = page.name;
-      btn.addEventListener("click", function () {{
-        state.page = page.name;
-        save();
-        render();
-      }});
-      rail.appendChild(btn);
-    }});
-    function render() {{
-      rail.querySelectorAll("button").forEach(function (btn) {{
-        btn.classList.toggle("active", btn.textContent === state.page);
-      }});
-      const rows = document.getElementById("rows");
-      const items = state.items.filter(function (item) {{ return item.page === state.page; }});
-      rows.innerHTML = items.length ? items.map(function (item) {{
-        return "<tr><td>" + item.title + "</td><td>" + (item.notes || "") +
-          "</td><td><button class='kill' data-id='" + item.id + "'>Remove</button></td></tr>";
-      }}).join("") : "<tr><td class='empty' colspan='3'>No rows yet.</td></tr>";
-      rows.querySelectorAll(".kill").forEach(function (btn) {{
-        btn.addEventListener("click", function () {{
-          state.items = state.items.filter(function (item) {{ return item.id !== btn.dataset.id; }});
-          save();
-          render();
-        }});
-      }});
-    }}
-    document.getElementById("add").addEventListener("submit", function (event) {{
-      event.preventDefault();
-      const form = event.target;
-      state.items.push({{
-        id: String(Date.now()),
-        page: state.page,
-        title: form.title.value.trim(),
-        notes: form.notes.value.trim()
-      }});
-      form.reset();
-      save();
-      render();
-    }});
-    document.getElementById("schema").textContent = schema;
-    document.getElementById("routes").innerHTML = (Array.isArray(routes) ? routes : []).map(function (route) {{
-      return "<div class='route'><div class='method'>" + (route.method || "GET") +
-        "</div><div><strong>" + (route.path || "") + "</strong><div class='empty'>" +
-        (route.purpose || "") + "</div></div></div>";
-    }}).join("") || "<p class='empty'>No routes yet.</p>";
-    render();
-  </script>
-</body>
-</html>
-"""
+    page_list = _pages(pages)
+    edit_list = [str(item).strip() for item in (edits or []) if str(item).strip()]
+    payload = {
+        "title": title or "Untitled",
+        "summary": summary or "",
+        "pages": page_list,
+        "schema": _schema_text(schema),
+        "routes": _routes(api, routes),
+        "records": _seed_records(title, prompt),
+        "people": _seed_people(),
+        "activity": _seed_activity(title or "Untitled", edit_list),
+        "edits": edit_list,
+    }
+    payload_json = json.dumps(payload).replace("<", "\\u003c")
+    html = SHELL_PATH.read_text(encoding="utf-8")
+    html = html.replace("__TITLE__", safe_title)
+    html = html.replace("__PAYLOAD__", payload_json)
+    token_keys = {
+        "PAPER": "paper",
+        "INK": "ink",
+        "MUTED": "muted",
+        "LINE": "line",
+        "ACCENT": "accent",
+        "DANGER": "danger",
+        "CARD": "card",
+        "DISPLAY": "display",
+        "UI": "ui",
+    }
+    for placeholder, key in token_keys.items():
+        html = html.replace(f"__TOKEN_{placeholder}__", str(TOKENS[key]))
+    return html
 
 
 def compose_preview(
@@ -314,24 +324,33 @@ def compose_preview(
     prompt: str,
     contributions: list[dict],
     files: dict[str, str] | None = None,
+    routes: list[dict] | None = None,
+    edits: list[str] | None = None,
 ) -> str:
     files = files or {}
-    schema = files.get("schema.sql") or ""
+    schema = _schema_text(files.get("schema.sql") or "")
     api = files.get("api.json") or files.get("architecture.md") or ""
     candidate = files.get("index.html") or last_builder_html(contributions)
     css = files.get("styles.css") or ""
-    if candidate and looks_like_app(candidate):
-        if css and "</head>" in candidate:
-            candidate = candidate.replace("</head>", f"<style>{css}</style></head>", 1)
-        return candidate
-    return fallback_app(
-        title=title,
-        summary=summary,
-        pages=pages,
-        prompt=prompt,
-        schema=schema,
-        api=api,
-    )
+    page_list = _pages(pages)
+    if candidate and is_deep_app(candidate, page_list):
+        html = candidate
+        if css and "</head>" in html:
+            html = html.replace("</head>", f"<style>{css}</style></head>", 1)
+    else:
+        html = fallback_app(
+            title=title,
+            summary=summary,
+            pages=page_list,
+            prompt=prompt,
+            schema=schema,
+            api=api,
+            routes=routes,
+            edits=edits,
+        )
+    if edits:
+        html = apply_in_place_change(html, edits[-1])
+    return html
 
 
 def choose_preview_html(
@@ -343,6 +362,8 @@ def choose_preview_html(
     contributions: list[dict],
     candidate: str | None = None,
     files: dict[str, str] | None = None,
+    routes: list[dict] | None = None,
+    edits: list[str] | None = None,
 ) -> str:
     merged = dict(files or {})
     if candidate:
@@ -354,6 +375,8 @@ def choose_preview_html(
         prompt=prompt,
         contributions=contributions,
         files=merged,
+        routes=routes,
+        edits=edits,
     )
 
 

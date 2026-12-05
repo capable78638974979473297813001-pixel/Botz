@@ -65,6 +65,13 @@ def fake_llm(state: dict) -> str:
             "<!DOCTYPE html><html><body><h1>Habit Garden</h1>"
             "<p>Built by Botz.</p></body></html>"
         )
+    if stage == "voice" or state.get("group"):
+        role = state.get("role") or "crew"
+        name = state.get("agent_name") or "bot"
+        return (
+            f"{name} here, speaking as {role} with the whole crew. "
+            f"I heard you, and I will stay on {role} work this turn."
+        )
     name = state.get("agent_name") or state.get("role") or "agent"
     return f"{name} contributed to {state.get('task_prompt', '')[:40]}"
 

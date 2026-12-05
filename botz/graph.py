@@ -20,7 +20,13 @@ from botz.design import DESIGN_RULES, ui_contract
 from botz.domain import Agent, PlanLimitError, User
 from botz.engine import write_file
 from botz.plans import assert_can_create_bot, assert_role_allowed, get_plan, roster_for
-from botz.preview import compose_preview, files_map
+from botz.preview import (
+    DEFAULT_ENTITIES,
+    DEFAULT_PAGES,
+    DEFAULT_ROUTES,
+    compose_preview,
+    files_map,
+)
 from botz.prompts import planner_instructions, turn_instructions, turn_prompt
 from botz.roles import ROLE_ORDER, default_file_for
 from botz import store
@@ -29,16 +35,7 @@ InvokeFn = Callable[[dict[str, Any]], str]
 
 
 def _minimum_pages() -> list[dict]:
-    return [
-        {"name": "Home", "purpose": "Dashboard with counts and recent activity."},
-        {"name": "Records", "purpose": "Searchable list of primary records."},
-        {"name": "Record", "purpose": "Detail and edit a single record."},
-        {"name": "New", "purpose": "Create a record."},
-        {"name": "People", "purpose": "Members and roles."},
-        {"name": "Activity", "purpose": "Audit trail of changes."},
-        {"name": "Reports", "purpose": "Summaries over the data layer."},
-        {"name": "Settings", "purpose": "Workspace name, appearance, danger zone."},
-    ]
+    return [dict(page) for page in DEFAULT_PAGES]
 
 
 class TaskState(TypedDict, total=False):
@@ -66,6 +63,7 @@ class BuildState(TypedDict, total=False):
     contributions: list[dict]
     messages: list[dict]
     writes: list[dict]
+    edits: list[str]
     preview_html: str
     spec_json: str
     stages: list[str]
@@ -190,7 +188,11 @@ def compile_app_builder_graph(
         if len(pages) < 8:
             pages = _minimum_pages()
         entities = [item for item in (data.get("entities") or []) if isinstance(item, dict)]
+        if len(entities) < 2:
+            entities = [dict(item) for item in DEFAULT_ENTITIES]
         routes = [item for item in (data.get("routes") or []) if isinstance(item, dict)]
+        if len(routes) < 6:
+            routes = [dict(item) for item in DEFAULT_ROUTES]
         title = str(data.get("title") or "Untitled app").strip() or "Untitled app"
         summary = str(data.get("summary") or state["prompt"]).strip()
         return {
@@ -319,6 +321,9 @@ def compile_app_builder_graph(
         title = state.get("title") or "Untitled app"
         summary = state.get("summary") or ""
         files = files_map(store.list_files(state["app_id"]))
+        edits = [str(item).strip() for item in (state.get("edits") or []) if str(item).strip()]
+        if state.get("editing") and state.get("prompt"):
+            edits.append(str(state["prompt"]).strip())
         html = compose_preview(
             title=title,
             summary=summary,
@@ -326,6 +331,8 @@ def compile_app_builder_graph(
             prompt=state["prompt"],
             contributions=state.get("contributions") or [],
             files=files,
+            routes=state.get("routes") or [],
+            edits=edits,
         )
         spec = {
             "title": title,
@@ -337,6 +344,7 @@ def compile_app_builder_graph(
             "agent_ids": state.get("agent_ids") or [],
             "messages": state.get("messages") or [],
             "writes": state.get("writes") or [],
+            "edits": edits,
             "files": list(files),
             "ui_rules": list(DESIGN_RULES),
             "ui_contract": ui_contract(),
@@ -422,6 +430,7 @@ def run_app_edit(
             "planned_roles": spec.get("roles") or [],
             "agent_ids": agent_ids,
             "messages": spec.get("messages") or [],
+            "edits": spec.get("edits") or [],
             "editing": True,
             "stages": spec.get("stages") or ["planned", "spawned"],
         }

@@ -6,6 +6,16 @@
   <div class="card">
     <h1>{{ app.title or "Untitled app" }}</h1>
     <p class="pill">{{ app.model_id }} · {{ app.status }}</p>
+    <p class="actions">
+      <a class="button-link" href="/apps/{{ app.id }}/live">Open live app</a>
+    </p>
+    <form method="post" action="/apps/{{ app.id }}/edit">
+      <label>
+        Change this app in place
+        <textarea name="prompt" required rows="3" placeholder="Add a weekly recap, or rename the workspace…"></textarea>
+      </label>
+      <button type="submit">Apply edit</button>
+    </form>
     <h2>Prompt</h2>
     <pre class="role">{{ app.prompt }}</pre>
     <h2>Generation progress</h2>

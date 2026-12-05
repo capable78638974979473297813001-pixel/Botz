@@ -2,7 +2,7 @@
 
 Full-stack apps on [LangGraph](https://github.com/langchain-ai/langgraph), using [OpenRouter](https://openrouter.ai).
 
-This is not a generic AI app builder. A paid plan, one prompt, and a role-bound crew generates **backend + frontend + data**. You are then dropped **inside** the product. You can type or **talk to every bot at once** (group voice). Exclusive file locks, human UI rules, rewind, brand kits, and share links are built into the engine.
+This is not a generic AI app builder. A paid plan, one prompt, and a role-bound crew generates **backend + frontend + data** — at least eight working screens, schema, and API. You are then dropped **inside** the product. Type a change in place, or **talk to every bot at once** (group voice). Exclusive file locks, human UI rules, rewind, brand kits, and share links are built into the engine.
 
 ## Plans (USD/month)
 

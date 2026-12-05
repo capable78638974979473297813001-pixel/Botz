@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>__TITLE__</title>
+  <style>
+    :root {
+      --paper: __TOKEN_PAPER__;
+      --ink: __TOKEN_INK__;
+      --muted: __TOKEN_MUTED__;
+      --line: __TOKEN_LINE__;
+      --accent: __TOKEN_ACCENT__;
+      --danger: __TOKEN_DANGER__;
+      --card: __TOKEN_CARD__;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: __TOKEN_UI__;
+      font-size: 15px;
+      line-height: 1.5;
+    }
+    h1, h2, h3, .serif {
+      font-family: __TOKEN_DISPLAY__;
+      font-weight: 500;
+      letter-spacing: -0.03em;
+    }
+    .shell { display: grid; grid-template-columns: 240px 1fr; min-height: 100%; }
+    aside {
+      padding: 28px 22px 40px;
+      border-right: 1px solid var(--line);
+      background: var(--card);
+    }
+    .mark {
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin: 0 0 14px;
+    }
+    aside h1 { font-size: 30px; line-height: 1.1; margin: 0 0 10px; }
+    aside .lede { color: var(--muted); margin: 0 0 28px; font-size: 14px; }
+    .rail button {
+      display: block; width: 100%; text-align: left;
+      font: inherit; background: none; border: 0; color: var(--ink);
+      padding: 11px 0; cursor: pointer; border-bottom: 1px solid var(--line);
+    }
+    .rail button.active { color: var(--accent); }
+    main { padding: 28px 40px 64px; max-width: 920px; }
+    .topbar {
+      display: flex; justify-content: space-between; gap: 16px;
+      align-items: baseline; margin-bottom: 22px;
+    }
+    .topbar h2 { margin: 0; font-size: 28px; }
+    .topbar p { margin: 0; color: var(--muted); font-size: 14px; }
+    .stats {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px;
+      background: var(--line); border: 1px solid var(--line); margin-bottom: 28px;
+    }
+    .stat { background: var(--card); padding: 18px 20px; }
+    .stat b { display: block; font-family: __TOKEN_DISPLAY__; font-size: 32px; }
+    .stat span { color: var(--muted); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: 13px 14px; border-bottom: 1px solid var(--line); }
+    th { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+    tr.clickable { cursor: pointer; }
+    tr.clickable:hover td { background: var(--card); }
+    form.stack { display: grid; gap: 14px; max-width: 520px; }
+    form.row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 12px; align-items: end; margin-bottom: 18px; }
+    label { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+    input, select, textarea {
+      width: 100%; font: inherit; padding: 11px 12px; margin-top: 6px;
+      border: 1px solid var(--line); background: var(--card); color: var(--ink);
+    }
+    .go {
+      font: inherit; background: var(--accent); color: var(--paper);
+      border: 0; padding: 12px 18px; cursor: pointer;
+    }
+    .quiet { font: inherit; border: 1px solid var(--line); background: transparent; color: var(--ink); padding: 10px 14px; cursor: pointer; }
+    .kill { font: inherit; border: 0; background: none; color: var(--danger); cursor: pointer; }
+    .search { max-width: 280px; }
+    .chip {
+      display: inline-block; font-size: 11px; letter-spacing: 0.08em;
+      text-transform: uppercase; border: 1px solid var(--line); padding: 3px 8px;
+    }
+    .chip.on-track { color: var(--accent); }
+    .chip.at-risk, .chip.paused { color: var(--danger); }
+    .timeline { list-style: none; padding: 0; margin: 0; }
+    .timeline li { padding: 12px 0; border-bottom: 1px solid var(--line); }
+    .timeline time { color: var(--muted); font-size: 12px; }
+    .bar-wrap { margin: 8px 0 16px; }
+    .bar { height: 8px; background: var(--line); }
+    .bar i { display: block; height: 8px; background: var(--accent); }
+    pre {
+      white-space: pre-wrap; background: var(--card); border: 1px solid var(--line);
+      padding: 16px; font-size: 13px;
+    }
+    .route {
+      display: grid; grid-template-columns: 76px 1fr; gap: 12px;
+      padding: 12px 0; border-bottom: 1px solid var(--line);
+    }
+    .method { font-size: 11px; letter-spacing: 0.1em; color: var(--accent); }
+    .empty { color: var(--muted); }
+    .layers { display: flex; gap: 8px; margin-bottom: 22px; }
+    .layers button {
+      font: inherit; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase;
+      border: 1px solid var(--line); background: transparent; padding: 8px 12px; cursor: pointer;
+    }
+    .layers button.active { background: var(--accent); color: var(--paper); border-color: var(--accent); }
+    .pane { display: none; }
+    .pane.show { display: block; }
+    .people { display: grid; gap: 1px; background: var(--line); border: 1px solid var(--line); }
+    .person { background: var(--card); padding: 16px 18px; display: flex; justify-content: space-between; }
+    .danger-zone { border-top: 1px solid var(--line); margin-top: 28px; padding-top: 16px; color: var(--danger); }
+    @media (max-width: 800px) {
+      .shell { grid-template-columns: 1fr; }
+      aside { border-right: 0; border-bottom: 1px solid var(--line); }
+      form.row { grid-template-columns: 1fr; }
+      .stats { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside>
+      <p class="mark">Live workspace</p>
+      <h1 id="brand-title">__TITLE__</h1>
+      <p class="lede" id="lede"></p>
+      <nav class="rail" id="rail"></nav>
+    </aside>
+    <main>
+      <div class="layers">
+        <button type="button" class="active" data-layer="app">App</button>
+        <button type="button" data-layer="api">API</button>
+        <button type="button" data-layer="data">Data</button>
+      </div>
+      <section class="pane show" id="layer-app">
+        <div class="topbar">
+          <div>
+            <h2 id="page-title">Home</h2>
+            <p id="page-purpose"></p>
+          </div>
+          <input class="search" id="q" placeholder="Search records" />
+        </div>
+        <div id="screen"></div>
+      </section>
+      <section class="pane" id="layer-api">
+        <div class="topbar"><h2>API</h2><p>Backend routes for this product.</p></div>
+        <div id="routes"></div>
+      </section>
+      <section class="pane" id="layer-data">
+        <div class="topbar"><h2>Data</h2><p>Schema and persisted rows.</p></div>
+        <h3 class="serif">Schema</h3>
+        <pre id="schema"></pre>
+        <h3 class="serif">Rows</h3>
+        <table>
+          <thead><tr><th>Title</th><th>Status</th><th>Owner</th></tr></thead>
+          <tbody id="data-rows"></tbody>
+        </table>
+      </section>
+    </main>
+  </div>
+  <script>
+    const P = __PAYLOAD__;
+    const key = "botz-fs:" + (P.title || "app") + ":" + location.pathname;
+    const saved = JSON.parse(localStorage.getItem(key) || "null");
+    const state = saved || {
+      records: P.records.slice(),
+      people: P.people.slice(),
+      activity: P.activity.slice(),
+      workspace: P.title,
+      page: "home",
+      selected: null,
+      query: ""
+    };
+
+    function slug(name) {
+      return String(name || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "page";
+    }
+    function persist() { localStorage.setItem(key, JSON.stringify(state)); }
+    function esc(value) {
+      return String(value || "").replace(/[&<>"']/g, function (ch) {
+        return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch];
+      });
+    }
+    function pageBySlug(s) {
+      return (P.pages || []).find(function (page) { return slug(page.name) === s; }) || P.pages[0];
+    }
+    function filtered() {
+      const q = (state.query || "").toLowerCase();
+      return state.records.filter(function (row) {
+        if (!q) return true;
+        return (row.title + " " + row.notes + " " + row.owner).toLowerCase().indexOf(q) >= 0;
+      });
+    }
+    function counts() {
+      const rec = state.records;
+      return {
+        records: rec.length,
+        onTrack: rec.filter(function (row) { return row.status === "on-track"; }).length,
+        people: state.people.length
+      };
+    }
+    function go(hash) {
+      location.hash = hash;
+    }
+    function log(text) {
+      state.activity.unshift({ at: "just now", text: text });
+      persist();
+    }
+
+    function screenHome() {
+      const c = counts();
+      const recent = state.activity.slice(0, 5).map(function (item) {
+        return "<li><time>" + esc(item.at) + "</time><div>" + esc(item.text) + "</div></li>";
+      }).join("") || "<li class='empty'>No activity yet.</li>";
+      return (
+        "<div class='stats'>" +
+          "<div class='stat'><b>" + c.records + "</b><span>Records</span></div>" +
+          "<div class='stat'><b>" + c.onTrack + "</b><span>On track</span></div>" +
+          "<div class='stat'><b>" + c.people + "</b><span>People</span></div>" +
+        "</div>" +
+        "<h3 class='serif'>Recent activity</h3>" +
+        "<ol class='timeline'>" + recent + "</ol>"
+      );
+    }
+    function screenRecords() {
+      const rows = filtered();
+      const body = rows.length ? rows.map(function (row) {
+        return "<tr class='clickable' data-id='" + esc(row.id) + "'><td>" + esc(row.title) +
+          "</td><td><span class='chip " + esc(row.status) + "'>" + esc(row.status) +
+          "</span></td><td>" + esc(row.owner) + "</td></tr>";
+      }).join("") : "<tr><td class='empty' colspan='3'>No matching records.</td></tr>";
+      return (
+        "<p><button class='go' id='new-rec' type='button'>New record</button></p>" +
+        "<table><thead><tr><th>Title</th><th>Status</th><th>Owner</th></tr></thead>" +
+        "<tbody id='rec-rows'>" + body + "</tbody></table>"
+      );
+    }
+    function screenRecord() {
+      const row = state.records.find(function (item) { return item.id === state.selected; }) || state.records[0];
+      if (!row) return "<p class='empty'>Create a record first.</p>";
+      state.selected = row.id;
+      return (
+        "<form class='stack' id='edit-rec'>" +
+          "<label>Title<input name='title' value='" + esc(row.title) + "' required /></label>" +
+          "<label>Status<select name='status'>" +
+            ["on-track","at-risk","paused"].map(function (st) {
+              return "<option" + (row.status === st ? " selected" : "") + ">" + st + "</option>";
+            }).join("") +
+          "</select></label>" +
+          "<label>Owner<input name='owner' value='" + esc(row.owner) + "' /></label>" +
+          "<label>Notes<textarea name='notes' rows='4'>" + esc(row.notes) + "</textarea></label>" +
+          "<div><button class='go' type='submit'>Save</button> " +
+          "<button class='kill' id='del-rec' type='button'>Remove</button></div>" +
+        "</form>"
+      );
+    }
+    function screenNew() {
+      return (
+        "<form class='stack' id='add-rec'>" +
+          "<label>Title<input name='title' required /></label>" +
+          "<label>Notes<input name='notes' /></label>" +
+          "<label>Owner<input name='owner' value='" + esc((state.people[0] || {}).name || "") + "' /></label>" +
+          "<button class='go' type='submit'>Create record</button>" +
+        "</form>"
+      );
+    }
+    function screenPeople() {
+      return "<div class='people'>" + state.people.map(function (person) {
+        return "<div class='person'><div><strong>" + esc(person.name) +
+          "</strong><div class='empty'>" + esc(person.role) + "</div></div>" +
+          "<span class='chip'>" + esc(person.email) + "</span></div>";
+      }).join("") + "</div>";
+    }
+    function screenActivity() {
+      return "<ol class='timeline'>" + state.activity.map(function (item) {
+        return "<li><time>" + esc(item.at) + "</time><div>" + esc(item.text) + "</div></li>";
+      }).join("") + "</ol>";
+    }
+    function screenReports() {
+      const c = counts();
+      const total = Math.max(c.records, 1);
+      const pct = Math.round((c.onTrack / total) * 100);
+      return (
+        "<p>On-track share</p><div class='bar-wrap'><div class='bar'><i style='width:" + pct + "%'></i></div></div>" +
+        "<p class='empty'>" + c.onTrack + " of " + c.records + " records are on track across " +
+        c.people + " people.</p>"
+      );
+    }
+    function screenSettings() {
+      return (
+        "<form class='stack' id='set-form'>" +
+          "<label>Workspace name<input name='workspace' value='" + esc(state.workspace) + "' required /></label>" +
+          "<button class='go' type='submit'>Save settings</button>" +
+        "</form>" +
+        "<div class='danger-zone'><p>Danger zone</p><p class='empty'>Records stay in this preview’s data layer until you rewind the app.</p></div>"
+      );
+    }
+
+    const screens = {
+      home: screenHome,
+      records: screenRecords,
+      record: screenRecord,
+      "new": screenNew,
+      people: screenPeople,
+      activity: screenActivity,
+      reports: screenReports,
+      settings: screenSettings
+    };
+
+    function bindScreen(name) {
+      const root = document.getElementById("screen");
+      if (name === "records") {
+        root.querySelectorAll("tr.clickable").forEach(function (row) {
+          row.addEventListener("click", function () { go("record/" + row.dataset.id); });
+        });
+        const neu = document.getElementById("new-rec");
+        if (neu) neu.addEventListener("click", function () { go("new"); });
+      }
+      if (name === "record") {
+        const form = document.getElementById("edit-rec");
+        if (form) form.addEventListener("submit", function (event) {
+          event.preventDefault();
+          const row = state.records.find(function (item) { return item.id === state.selected; });
+          if (!row) return;
+          row.title = form.title.value.trim();
+          row.status = form.status.value;
+          row.owner = form.owner.value.trim();
+          row.notes = form.notes.value.trim();
+          log("Updated " + row.title);
+          persist();
+          render();
+        });
+        const del = document.getElementById("del-rec");
+        if (del) del.addEventListener("click", function () {
+          state.records = state.records.filter(function (item) { return item.id !== state.selected; });
+          log("Removed a record");
+          persist();
+          go("records");
+        });
+      }
+      if (name === "new") {
+        const form = document.getElementById("add-rec");
+        if (form) form.addEventListener("submit", function (event) {
+          event.preventDefault();
+          const id = "r" + Date.now();
+          state.records.unshift({
+            id: id,
+            title: form.title.value.trim(),
+            notes: form.notes.value.trim(),
+            owner: form.owner.value.trim() || "You",
+            status: "on-track"
+          });
+          log("Created " + form.title.value.trim());
+          persist();
+          go("record/" + id);
+        });
+      }
+      if (name === "settings") {
+        const form = document.getElementById("set-form");
+        if (form) form.addEventListener("submit", function (event) {
+          event.preventDefault();
+          state.workspace = form.workspace.value.trim();
+          document.getElementById("brand-title").textContent = state.workspace;
+          log("Renamed workspace to " + state.workspace);
+          persist();
+          render();
+        });
+      }
+    }
+
+    function renderApp() {
+      const hash = (location.hash || "#home").replace(/^#/, "");
+      const parts = hash.split("/");
+      let name = parts[0] || "home";
+      if (name === "record" && parts[1]) state.selected = parts[1];
+      if (!screens[name]) name = slug((P.pages[0] || {}).name || "home");
+      if (!screens[name]) name = "home";
+      state.page = name;
+      const meta = pageBySlug(name) || { name: name, purpose: "" };
+      document.getElementById("page-title").textContent = meta.name;
+      document.getElementById("page-purpose").textContent = meta.purpose || "";
+      document.getElementById("brand-title").textContent = state.workspace || P.title;
+      document.getElementById("lede").textContent = P.summary || "";
+      document.getElementById("screen").innerHTML = (screens[name] || screenHome)();
+      document.querySelectorAll(".rail button").forEach(function (btn) {
+        btn.classList.toggle("active", btn.dataset.page === name);
+      });
+      bindScreen(name);
+      const dataRows = document.getElementById("data-rows");
+      dataRows.innerHTML = state.records.map(function (row) {
+        return "<tr><td>" + esc(row.title) + "</td><td>" + esc(row.status) +
+          "</td><td>" + esc(row.owner) + "</td></tr>";
+      }).join("") || "<tr><td class='empty' colspan='3'>No rows.</td></tr>";
+    }
+
+    function renderMeta() {
+      document.getElementById("schema").textContent = P.schema;
+      document.getElementById("routes").innerHTML = (P.routes || []).map(function (route) {
+        return "<div class='route'><div class='method'>" + esc(route.method || "GET") +
+          "</div><div><strong>" + esc(route.path || "") + "</strong><div class='empty'>" +
+          esc(route.purpose || "") + "</div></div></div>";
+      }).join("") || "<p class='empty'>No routes yet.</p>";
+    }
+
+    const rail = document.getElementById("rail");
+    (P.pages || []).forEach(function (page) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = page.name;
+      btn.dataset.page = slug(page.name);
+      btn.addEventListener("click", function () { go(btn.dataset.page); });
+      rail.appendChild(btn);
+    });
+    document.querySelectorAll(".layers button").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        document.querySelectorAll(".layers button").forEach(function (el) {
+          el.classList.toggle("active", el === btn);
+        });
+        document.querySelectorAll(".pane").forEach(function (pane) {
+          pane.classList.toggle("show", pane.id === "layer-" + btn.dataset.layer);
+        });
+      });
+    });
+    document.getElementById("q").addEventListener("input", function (event) {
+      state.query = event.target.value;
+      persist();
+      if (state.page === "records") renderApp();
+    });
+    window.addEventListener("hashchange", renderApp);
+    renderMeta();
+    renderApp();
+  </script>
+</body>
+</html>

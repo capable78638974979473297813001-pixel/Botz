@@ -12,10 +12,15 @@
 * { box-sizing: border-box; }
 body {
   margin: 0;
-  font-family: "Segoe UI", system-ui, sans-serif;
+  font-family: ui-sans-serif, "Segoe UI", system-ui, sans-serif;
   background: var(--bg);
   color: var(--ink);
   line-height: 1.5;
+}
+.brand, .hero h1, .overlay h1, h1 {
+  font-family: Palatino, "Palatino Linotype", "Iowan Old Style", Georgia, serif;
+  font-weight: 500;
+  letter-spacing: -0.03em;
 }
 .top {
   display: flex;
@@ -65,8 +70,37 @@ button.linkish {
 }
 button.linkish:hover { color: var(--accent); }
 main { max-width: 1080px; margin: 0 auto; padding: 1.5rem; }
-.hero { padding: 1.5rem 0 2rem; max-width: 40rem; }
-.hero h1 { font-size: 2.1rem; line-height: 1.2; margin: 0.3rem 0 0.8rem; }
+.hero { padding: 1.5rem 0 2rem; max-width: 42rem; }
+.hero h1 { font-size: 2.6rem; line-height: 1.12; margin: 0.3rem 0 0.8rem; }
+.studio-strip {
+  display: grid;
+  grid-template-columns: 1.3fr 0.9fr;
+  gap: 2rem;
+  padding: 1.5rem 0 2rem;
+  border-top: 1px solid var(--line);
+  align-items: start;
+}
+.studio-strip h2 {
+  font-family: Palatino, Georgia, serif;
+  font-size: 1.4rem;
+  text-transform: none;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+  margin: 0.3rem 0 0.6rem;
+}
+.steps { list-style: none; padding: 0; margin: 0; }
+.steps li {
+  display: flex;
+  gap: 0.8rem;
+  align-items: baseline;
+  padding: 0.7rem 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 1.05rem;
+}
+.steps span { color: var(--accent); font-size: 0.8rem; letter-spacing: 0.12em; }
+@media (max-width: 760px) {
+  .studio-strip { grid-template-columns: 1fr; }
+}
 .lead { color: var(--muted); font-size: 1.05rem; }
 .eyebrow {
   text-transform: uppercase;

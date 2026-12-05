@@ -24,3 +24,5 @@ must look designed by a person, never generic or AI-made.
 - Full-stack surfaces: App (frontend), API (backend routes), Data (schema + records)
 - Working controls (forms, buttons, lists) against the data layer
 - Distinctive layout for this product, not a template everyone has seen
+- At least eight named screens with hash routes: Home, Records, Detail, New, People, Activity, Reports, Settings
+- Seed records and people on first load so the workspace is never an empty table
