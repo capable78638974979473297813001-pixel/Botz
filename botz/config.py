@@ -71,8 +71,9 @@ def get_api_key() -> str:
     key = os.environ.get(OPENROUTER_API_KEY_ENV, "").strip()
     if not key:
         raise ConfigError(
-            "OPENROUTER_API_KEY is not set. Copy .env.example to .env "
-            "and add your OpenRouter key from https://openrouter.ai/keys"
+            "OPENROUTER_API_KEY is not set on this host. "
+            "The live Render service already holds this env var. "
+            "Never paste the key in chat."
         )
     return key
 

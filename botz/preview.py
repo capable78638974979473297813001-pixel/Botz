@@ -1,4 +1,4 @@
-"""Compose a full-stack preview (App + API + Data) with a human UI."""
+"""Compose a unique full-stack preview (App + API + Data) with a human UI."""
 
 from __future__ import annotations
 
@@ -8,8 +8,7 @@ from html import escape
 from pathlib import Path
 from typing import Any
 
-from botz.design import TOKENS
-from botz.product import generic_pages, generic_routes, pick_kit, seed_records
+from botz.product import derive_product, generic_pages, generic_routes
 
 SHELL_PATH = Path(__file__).parent / "shells" / "fullstack.html"
 
@@ -18,6 +17,8 @@ GENERIC_MARKERS = (
     "get started in seconds",
     "lorem ipsum",
     "emoji feature",
+    "ada morse",
+    "morning pottery",
 )
 
 DEFAULT_PAGES: list[dict[str, str]] = [
@@ -30,41 +31,6 @@ DEFAULT_PAGES: list[dict[str, str]] = [
     {"name": "Reports", "purpose": "Summaries over the data layer."},
     {"name": "Settings", "purpose": "Workspace name, appearance, danger zone."},
 ]
-
-DEFAULT_ENTITIES: list[dict[str, Any]] = [
-    {"name": "Record", "fields": ["title", "status", "owner", "notes"]},
-    {"name": "Person", "fields": ["name", "role", "email"]},
-]
-
-DEFAULT_ROUTES: list[dict[str, str]] = [
-    {"method": "GET", "path": "/api/records", "purpose": "List records"},
-    {"method": "POST", "path": "/api/records", "purpose": "Create a record"},
-    {"method": "GET", "path": "/api/records/:id", "purpose": "Fetch one record"},
-    {"method": "PATCH", "path": "/api/records/:id", "purpose": "Update a record"},
-    {"method": "DELETE", "path": "/api/records/:id", "purpose": "Remove a record"},
-    {"method": "GET", "path": "/api/people", "purpose": "List people"},
-    {"method": "GET", "path": "/api/activity", "purpose": "Audit trail"},
-    {"method": "GET", "path": "/api/reports", "purpose": "Aggregates"},
-]
-
-DEFAULT_SCHEMA = """CREATE TABLE records (
-  id TEXT PRIMARY KEY,
-  title TEXT NOT NULL,
-  status TEXT NOT NULL,
-  owner TEXT,
-  notes TEXT
-);
-CREATE TABLE people (
-  id TEXT PRIMARY KEY,
-  name TEXT NOT NULL,
-  role TEXT,
-  email TEXT
-);
-CREATE TABLE activity (
-  id TEXT PRIMARY KEY,
-  at TEXT,
-  text TEXT
-);"""
 
 
 def extract_html(text: str) -> str:
@@ -143,7 +109,7 @@ def files_map(files: list[Any]) -> dict[str, str]:
     return out
 
 
-def _pages(pages: list[dict] | None) -> list[dict[str, str]]:
+def _pages(pages: list[dict] | None, product: dict[str, Any]) -> list[dict[str, str]]:
     cleaned = []
     for item in pages or []:
         if isinstance(item, dict) and item.get("name"):
@@ -154,19 +120,19 @@ def _pages(pages: list[dict] | None) -> list[dict[str, str]]:
                 }
             )
     if len(cleaned) < 8:
-        return [dict(page) for page in DEFAULT_PAGES]
+        return [dict(page) for page in product["pages"]]
     return cleaned
 
 
-def _schema_text(raw: str) -> str:
+def _schema_text(raw: str, product: dict[str, Any]) -> str:
     text = (raw or "").strip()
     if "create table" in text.lower():
         return text
-    return DEFAULT_SCHEMA
+    return str(product["schema"])
 
 
-def _routes(api: str, routes: list[dict] | None) -> list[dict[str, str]]:
-    if routes:
+def _routes(api: str, routes: list[dict] | None, product: dict[str, Any]) -> list[dict[str, str]]:
+    if routes and not generic_routes(routes):
         out = []
         for item in routes:
             if isinstance(item, dict) and (item.get("path") or item.get("method")):
@@ -183,18 +149,20 @@ def _routes(api: str, routes: list[dict] | None) -> list[dict[str, str]]:
         try:
             parsed = json.loads(api)
             if isinstance(parsed, list):
-                return _routes("", parsed)
+                return _routes("", parsed, product)
         except json.JSONDecodeError:
-            return [{"method": "GET", "path": "/api/records", "purpose": api[:180]}]
-    return [dict(item) for item in DEFAULT_ROUTES]
+            return [{"method": "GET", "path": product["routes"][0]["path"], "purpose": api[:180]}]
+    return [dict(item) for item in product["routes"]]
 
 
-def _seed_activity(title: str, edits: list[str]) -> list[dict[str, str]]:
+def _seed_activity(title: str, edits: list[str], product: dict[str, Any]) -> list[dict[str, str]]:
+    people = product.get("people") or []
+    first = people[0]["name"] if people else "You"
     items = [
-        {"at": "today", "text": f"{title} workspace opened with seed records."},
-        {"at": "today", "text": "Ada logged a morning stretch."},
-        {"at": "yesterday", "text": "Bo marked screens-after-nine as at-risk."},
+        {"at": "today", "text": f"{title} opened with seed {product.get('plural') or 'records'}."},
+        {"at": "today", "text": f"{first} looked through the board."},
         {"at": "yesterday", "text": "Schema and API routes published."},
+        {"at": "yesterday", "text": (product.get("summary") or title)[:120]},
     ]
     for edit in edits:
         items.insert(0, {"at": "just now", "text": f"In-place edit: {edit.strip()[:160]}"})
@@ -213,8 +181,8 @@ def apply_in_place_change(html: str, prompt: str) -> str:
     )
     css = (
         "<style id='botz-change-css'>"
-        ".botz-change{position:sticky;top:0;z-index:5;padding:10px 16px;"
-        "background:#1c1712;color:#f4efe4;font:14px/1.4 ui-sans-serif,system-ui,sans-serif;}"
+        ".botz-change{position:sticky;top:0;z-index:5;padding:12px 20px;"
+        "background:#2A241C;color:#FBF7F0;font:14px/1.45 ui-rounded,ui-sans-serif,system-ui,sans-serif;}"
         ".botz-change strong{margin-right:8px;font-family:Palatino,Georgia,serif;}"
         "</style>"
     )
@@ -248,51 +216,49 @@ def fallback_app(
     routes: list[dict] | None = None,
     edits: list[str] | None = None,
 ) -> str:
-    """Eight-screen full-stack product: hash routes, seed data, App/API/Data."""
-    safe_title = escape(title or "Untitled")
-    kit = pick_kit(prompt, title)
-    page_list = kit["pages"] if generic_pages(pages) else _pages(pages)
+    """Unique eight-screen product derived from the prompt — never a canned kit."""
+    product = derive_product(prompt, title)
+    safe_title = escape(title or product["title"] or "Untitled")
+    page_list = product["pages"] if generic_pages(pages) else _pages(pages, product)
     edit_list = [str(item).strip() for item in (edits or []) if str(item).strip()]
-    schema_text = _schema_text(schema)
-    if schema_text == DEFAULT_SCHEMA:
-        schema_text = kit["schema"]
-    route_list = kit["routes"] if generic_routes(routes) else _routes(api, routes)
+    schema_text = _schema_text(schema, product)
+    route_list = _routes(api, routes, product)
     payload = {
-        "title": title or "Untitled",
-        "summary": summary or "",
+        "title": title or product["title"] or "Untitled",
+        "summary": summary or product["summary"] or "",
         "pages": page_list,
         "schema": schema_text,
         "routes": route_list,
-        "records": seed_records(kit, prompt, title),
-        "people": kit["people"],
-        "activity": _seed_activity(title or "Untitled", edit_list),
+        "records": product["records"],
+        "people": product["people"],
+        "activity": _seed_activity(title or product["title"], edit_list, product),
         "edits": edit_list,
-        "noun": kit["noun"],
-        "plural": kit["plural"],
-        "listSlug": kit["list_slug"],
-        "detailSlug": kit["detail_slug"],
-        "columns": kit["columns"],
-        "homeLabel": kit["home_label"],
+        "noun": product["noun"],
+        "plural": product["plural"],
+        "listSlug": product["list_slug"],
+        "detailSlug": product["detail_slug"],
+        "columns": product["columns"],
+        "homeLabel": product["home_label"],
+        "layout": product["layout"],
     }
     payload_json = json.dumps(payload).replace("<", "\\u003c")
     html = SHELL_PATH.read_text(encoding="utf-8")
     html = html.replace("__TITLE__", safe_title)
     html = html.replace("__PAYLOAD__", payload_json)
-    token_keys = {
-        "PAPER": "paper",
-        "INK": "ink",
-        "MUTED": "muted",
-        "LINE": "line",
-        "ACCENT": "accent",
-        "DANGER": "danger",
-        "CARD": "card",
-        "DISPLAY": "display",
-        "UI": "ui",
+    html = html.replace("__LAYOUT__", product["layout"])
+    tokens = {
+        "PAPER": product["paper"],
+        "INK": product["ink"],
+        "MUTED": product["muted"],
+        "LINE": product["line"],
+        "ACCENT": product["accent"],
+        "DANGER": product["danger"],
+        "CARD": product["card"],
+        "DISPLAY": product["display"],
+        "UI": 'ui-rounded, ui-sans-serif, "Segoe UI", system-ui, sans-serif',
     }
-    tokens = dict(TOKENS)
-    tokens["accent"] = kit["accent"]
-    for placeholder, key in token_keys.items():
-        html = html.replace(f"__TOKEN_{placeholder}__", str(tokens[key]))
+    for placeholder, value in tokens.items():
+        html = html.replace(f"__TOKEN_{placeholder}__", str(value))
     return html
 
 
@@ -308,14 +274,15 @@ def compose_preview(
     edits: list[str] | None = None,
 ) -> str:
     files = files or {}
-    schema = _schema_text(files.get("schema.sql") or "")
+    product = derive_product(prompt, title)
+    schema = _schema_text(files.get("schema.sql") or "", product)
     api = files.get("api.json") or files.get("architecture.md") or ""
     candidate = files.get("index.html") or last_builder_html(contributions)
-    css = files.get("styles.css") or ""
-    page_list = _pages(pages)
+    css = files.get("styles.css") or files.get("tokens.css") or ""
+    page_list = _pages(pages, product)
     if candidate and is_deep_app(candidate, page_list):
         html = candidate
-        if css and "</head>" in html:
+        if css and "</head>" in html and "<style" not in html.lower():
             html = html.replace("</head>", f"<style>{css}</style></head>", 1)
     else:
         html = fallback_app(

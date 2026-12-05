@@ -672,24 +672,63 @@ def signup_page(request: Request):
     if _optional_user(request):
         return RedirectResponse("/", status_code=303)
     return templates.TemplateResponse(
-        request, "auth.html", _base_ctx(request, None, mode="signup")
+        request,
+        "auth.html",
+        _base_ctx(request, None, mode="signup", prompt=request.query_params.get("prompt") or ""),
     )
 
 
 @app.post("/signup")
 def signup_form(
+    request: Request,
     email: str = Form(),
     password: str = Form(),
     plan: str = Form(),
+    prompt: str = Form(default=""),
 ):
-    response: RedirectResponse
     try:
         user = _signup_user(email, password, plan)
     except (DuplicateUserError, ValueError) as exc:
         return _redirect_error("/signup", exc)
+    cleaned = (prompt or "").strip()
+    if cleaned:
+        try:
+            app_row = build_app(user, cleaned)
+        except Exception:
+            response = RedirectResponse("/", status_code=303)
+            set_session_cookie(response, user.id)
+            return response
+        response = RedirectResponse(f"/apps/{app_row.id}/live", status_code=303)
+        set_session_cookie(response, user.id)
+        return response
     response = RedirectResponse("/", status_code=303)
     set_session_cookie(response, user.id)
     return response
+
+
+@app.post("/start")
+def start_from_prompt(
+    request: Request,
+    prompt: str = Form(),
+    model_id: str = Form(default=DEFAULT_MODEL),
+    custom_model_id: str = Form(default=""),
+):
+    user = _optional_user(request)
+    if user is None:
+        return RedirectResponse(f"/signup?prompt={quote(prompt)}", status_code=303)
+    chosen = custom_model_id.strip() or model_id.strip() or DEFAULT_MODEL
+    try:
+        app_row = build_app(user, prompt, chosen)
+    except PlanLimitError as exc:
+        return _redirect_error("/", exc)
+    except ValueError as exc:
+        return _redirect_error("/", exc)
+    except (ConfigError, Exception):
+        apps = store.list_apps(user.id)
+        if apps:
+            return RedirectResponse(f"/apps/{apps[0].id}", status_code=303)
+        return _redirect_error("/", ConfigError("Build failed."))
+    return RedirectResponse(f"/apps/{app_row.id}/live", status_code=303)
 
 
 @app.post("/signin")

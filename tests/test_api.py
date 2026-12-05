@@ -1,5 +1,6 @@
 from botz.config import DEFAULT_MODEL
 from botz.graph import compile_task_graph
+from botz.product import derive_product
 from tests.conftest import signup
 
 
@@ -126,9 +127,11 @@ def test_create_app_with_injected_llm(client, stub_llm):
     assert created.status_code == 201, created.text
     body = created.json()
     assert body["status"] == "completed"
-    assert body["title"] == "Habit Garden"
-    assert "Habit Garden" in (body["preview_html"] or "")
+    expected = derive_product("A two-person habit tracker with streaks.")
+    assert body["title"] == expected["title"]
+    assert expected["title"] in (body["preview_html"] or "")
     assert len(body["agents"]) == 5
+    assert "Ada Morse" not in (body["preview_html"] or "")
 
 
 def test_build_without_api_key_returns_503(client):
@@ -154,6 +157,8 @@ def test_home_html_logged_out(client):
     assert response.status_code == 200
     assert "Describe an app" in response.text
     assert "Create account" in response.text
+    assert "What should we make?" in response.text
+    assert "composer" in response.text
     assert "Free" not in response.text
 
 
@@ -180,7 +185,7 @@ def test_html_signup_picks_plan_and_builds(client, stub_llm):
     assert created.status_code == 303
     home = client.get("/")
     assert home.status_code == 200
-    assert "Build an app" in home.text
+    assert "What should we make?" in home.text
     built = client.post(
         "/apps",
         data={"prompt": "A quiet habit tracker.", "model_id": DEFAULT_MODEL},
@@ -190,7 +195,8 @@ def test_html_signup_picks_plan_and_builds(client, stub_llm):
     assert built.headers["location"].endswith("/live")
     app_page = client.get(built.headers["location"])
     assert app_page.status_code == 200
-    assert "Habit Garden" in app_page.text
+    expected = derive_product("A quiet habit tracker.")
+    assert expected["title"] in app_page.text
     assert "Group voice" in app_page.text
 
 
@@ -214,12 +220,16 @@ def test_generated_app_is_deep_fullstack(client, stub_llm):
     assert len(spec["pages"]) >= 8
     assert len(spec["entities"]) >= 2
     assert len(spec["routes"]) >= 6
-    assert spec.get("kit") == "habits"
+    assert spec.get("kit") is None
+    assert spec.get("product", {}).get("id") == "derived"
+    assert spec["product"]["plural"] == "habits"
     assert "location.hash" in html
     assert "People" in html
     assert "Habits" in html
     assert "CREATE TABLE" in html
     assert "Welcome to your app" not in html
+    assert "Ada Morse" not in html
+    assert "Morning pottery" not in html
     preview = client.get(f"/apps/{created.json()['id']}/preview")
     assert preview.status_code == 200
     assert "hashchange" in preview.text
@@ -253,7 +263,7 @@ def test_share_and_rewind(client, stub_llm):
     assert public.status_code == 200
     preview = client.get(f"/s/{token}")
     assert preview.status_code == 200
-    assert "Habit Garden" in preview.text or "<html" in preview.text.lower()
+    assert "<html" in preview.text.lower()
     csp = preview.headers.get("content-security-policy", "")
     assert "sandbox" in csp
 

@@ -4,95 +4,115 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{{ app.title or "Live app" }} · Botz</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="/static/style.css" />
   </head>
-  <body class="live-root">
-    <iframe class="live-frame" title="Generated full-stack app" src="/apps/{{ app.id }}/preview" sandbox="allow-scripts allow-forms allow-modals allow-popups" referrerpolicy="no-referrer"></iframe>
+  <body class="studio-root">
+    <header class="studio-bar">
+      <a class="brand" href="/">Botz</a>
+      <h1 class="title">{{ app.title or "Untitled" }}</h1>
+      <nav class="tabs" aria-label="Project chrome">
+        <span class="on">Preview</span>
+        <a href="/apps/{{ app.id }}">Workshop</a>
+      </nav>
+      <span class="grow" style="flex:1"></span>
+      <span class="plan-chip">{{ user.plan }}</span>
+      <button type="button" class="ghost" id="share">Share</button>
+    </header>
 
-    <aside class="overlay" id="overlay">
-      <header class="overlay-head">
-        <p class="eyebrow">Crew</p>
-        <h1>{{ app.title or "Untitled" }}</h1>
-        <p class="muted">Group voice · role-bound · exclusive file locks</p>
-      </header>
-      <section>
-        <h2>Roster</h2>
-        <ul class="roster" id="roster">
-          {% for agent in crew.roster %}
-          <li data-role="{{ agent.role }}">
-            <span class="badge role-{{ agent.role }}">{{ agent.role }}</span>
-            <span>{{ agent.name }}</span>
-            {% if agent.lock_path %}<em class="lock">{{ agent.lock_path }}</em>{% endif %}
-          </li>
-          {% endfor %}
-        </ul>
-      </section>
-      <section>
-        <h2>Locks</h2>
-        <ul class="locks" id="locks">
-          {% if crew.locks %}
-            {% for lock in crew.locks %}
-            <li>{{ lock.path }} · {{ lock.holder_id }}</li>
+    <div class="studio-stage">
+      <aside class="chat">
+        <div class="chat-log" id="chat-log">
+          <p class="eyebrow">Chat</p>
+          <p class="muted">Group voice · every bot answers together</p>
+          <ol class="transcript" id="transcript">
+            {% for msg in crew.messages %}
+            <li>
+              <span class="badge role-{{ msg.role }}">{{ msg.role }}</span>
+              <span>{{ msg.name }}</span>
+              <p>{{ msg.content[:280] }}</p>
+            </li>
+            {% else %}
+            <li class="muted">The crew is ready. Type a change or press Talk.</li>
             {% endfor %}
-          {% else %}
-            <li class="muted">No paths locked — conflict-free.</li>
-          {% endif %}
-        </ul>
-      </section>
-      <section>
-        <h2>Transcript</h2>
-        <ol class="transcript" id="transcript">
-          {% for msg in crew.messages %}
-          <li>
-            <span class="badge role-{{ msg.role }}">{{ msg.role }}</span>
-            <span>{{ msg.name }}</span>
-            <p>{{ msg.content[:280] }}</p>
-          </li>
-          {% endfor %}
-        </ol>
-      </section>
-      <section>
-        <h2>Rewind</h2>
-        <form method="post" action="/api/apps/{{ app.id }}/rewind" id="rewind-form">
-          <select name="version_id" id="version">
-            {% for version in crew.versions %}
-            <option value="{{ version.id }}">{{ version.label }} · {{ version.created_at }}</option>
+          </ol>
+          <h2>Roster</h2>
+          <ul class="roster" id="roster">
+            {% for agent in crew.roster %}
+            <li data-role="{{ agent.role }}">
+              <span class="badge role-{{ agent.role }}">{{ agent.role }}</span>
+              <span>{{ agent.name }}</span>
+              {% if agent.lock_path %}<em class="lock">{{ agent.lock_path }}</em>{% endif %}
+            </li>
             {% endfor %}
-          </select>
-          <button type="submit">Restore</button>
+          </ul>
+          <h2>Locks</h2>
+          <ul class="locks" id="locks">
+            {% if crew.locks %}
+              {% for lock in crew.locks %}
+              <li>{{ lock.path }} · {{ lock.holder_id }}</li>
+              {% endfor %}
+            {% else %}
+              <li class="muted">No paths locked — conflict-free.</li>
+            {% endif %}
+          </ul>
+          <h2>History</h2>
+          <form method="post" action="/api/apps/{{ app.id }}/rewind" id="rewind-form">
+            <select name="version_id" id="version">
+              {% for version in crew.versions %}
+              <option value="{{ version.id }}">{{ version.label }} · {{ version.created_at }}</option>
+              {% endfor %}
+            </select>
+            <button type="submit">Restore</button>
+          </form>
+          <h2>Brand</h2>
+          <div class="kits" id="kits">
+            {% for kit in crew.brands %}
+            <button type="button" class="kit" data-kit="{{ kit.id }}" style="--swatch: {{ kit.accent }}">{{ kit.name }}</button>
+            {% endfor %}
+          </div>
+          <ul class="speakers" id="speakers" aria-label="Who answered this turn"></ul>
+        </div>
+        <form class="dock" id="dock">
+          <button type="button" class="mic" id="mic" aria-label="Talk to the whole crew">Talk</button>
+          <input id="prompt" name="prompt" autocomplete="off" placeholder="Ask for a change, or press Talk so every bot answers together…" />
+          <button class="send" type="submit" aria-label="Send">→</button>
         </form>
-      </section>
-      <section>
-        <h2>Brand kit</h2>
-        <div class="kits" id="kits">
-          {% for kit in crew.brands %}
-          <button type="button" class="kit" data-kit="{{ kit.id }}" style="--swatch: {{ kit.accent }}">{{ kit.name }}</button>
-          {% endfor %}
+        <p class="voice-status" id="voice-status">Prompt dock · group voice roundtable.</p>
+      </aside>
+      <section class="preview-col">
+        <div class="preview-tools">
+          <button type="button" id="device-desktop" class="on">Desktop</button>
+          <button type="button" id="device-phone">Phone</button>
+          <button type="button" id="refresh">Refresh</button>
+          <a href="/apps/{{ app.id }}/preview" target="_blank" rel="noopener">Open</a>
+        </div>
+        <div class="canvas-frame" id="frame-wrap">
+          <iframe class="live-frame" title="Generated full-stack app" src="/apps/{{ app.id }}/preview" sandbox="allow-scripts allow-forms allow-modals allow-popups" referrerpolicy="no-referrer"></iframe>
         </div>
       </section>
-      <p class="overlay-actions">
-        <button type="button" id="share">Share preview</button>
-        <a href="/apps/{{ app.id }}">Workshop</a>
-      </p>
-    </aside>
-
-    <ul class="speakers" id="speakers" aria-label="Who answered this turn"></ul>
-    <form class="dock" id="dock">
-      <button type="button" class="ghost" id="toggle-overlay" aria-label="Crew overlay">Crew</button>
-      <button type="button" class="mic" id="mic" aria-label="Talk to the whole crew">Talk (group)</button>
-      <input id="prompt" name="prompt" autocomplete="off" placeholder="Type a change, or press Talk so every bot answers together…" />
-      <button type="submit">Send</button>
-    </form>
-    <p class="voice-status" id="voice-status">Group voice: Talk is a roundtable — every bot answers at once.</p>
+    </div>
 
     <script>
       const appId = {{ app.id | tojson }};
       const frame = document.querySelector(".live-frame");
-      const overlay = document.getElementById("overlay");
+      const wrap = document.getElementById("frame-wrap");
       const status = document.getElementById("voice-status");
       const prompt = document.getElementById("prompt");
-      document.getElementById("toggle-overlay").addEventListener("click", function () {
-        overlay.classList.toggle("open");
+
+      document.getElementById("refresh").addEventListener("click", function () {
+        frame.src = frame.src;
+      });
+      document.getElementById("device-desktop").addEventListener("click", function () {
+        wrap.classList.remove("phone");
+        this.classList.add("on");
+        document.getElementById("device-phone").classList.remove("on");
+      });
+      document.getElementById("device-phone").addEventListener("click", function () {
+        wrap.classList.add("phone");
+        this.classList.add("on");
+        document.getElementById("device-desktop").classList.remove("on");
       });
 
       function speakPlaylist(lines) {

@@ -2,8 +2,9 @@
 {% block title %}Pricing · Botz{% endblock %}
 {% block content %}
 <section>
+  <p class="eyebrow">Paid only</p>
   <h1>Plans</h1>
-  <p class="muted">Paid plans only, USD per month. Choose a plan to store it on your account — payments are not charged in v1. Limits are enforced in the API.</p>
+  <p class="muted">USD per month. Choose a plan to store it on your account — payments are not charged in v1. Limits are enforced in the API.</p>
   <div class="grid pricing">
     {% for plan in plans %}
     <div class="card plan-card {% if current_plan == plan.id %}current{% endif %} {% if plan.id == 'starter' %}featured{% endif %}">

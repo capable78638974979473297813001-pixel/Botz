@@ -96,10 +96,14 @@ def test_builder_graph_runs_without_api_key():
             ],
         }
     )
-    assert output["title"] == "Habit Garden"
-    assert "Habit Garden" in output["preview_html"]
+    from botz.product import derive_product
+
+    expected = derive_product(app.prompt)
+    assert output["title"] == expected["title"]
+    assert expected["title"] in output["preview_html"]
     assert "<h1" in output["preview_html"]
     assert "location.hash" in output["preview_html"]
+    assert "Ada Morse" not in output["preview_html"]
     assert len(output["pages"]) >= 8
     assert len(output["agent_ids"]) == 5
     assert store.count_agents(user.id) == 5

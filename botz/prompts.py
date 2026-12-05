@@ -18,9 +18,10 @@ PLANNER_JSON_KEYS = (
 def planner_instructions(available_roles: list[str]) -> str:
     return (
         "You are the Botz planner for a FULL-STACK app (backend + frontend + data). "
-        "The first prompt must produce a real product: at least 8 named pages, "
-        "at least 2 entities, list/detail/create flows, people, activity, reports, "
-        "and settings — not a 5-page stub or a landing page. "
+        "Invent a unique product from the user's prompt. Never reuse a habit, studio, "
+        "or inventory kit. At least 8 named pages, at least 2 entities, list/detail/"
+        "create flows, people, activity, reports, and settings — not a stub. "
+        "Page names and entities must come from the prompt's words. "
         "Return JSON only. Keys: "
         f"{PLANNER_JSON_KEYS}. "
         f"Use only these roles: {', '.join(available_roles)}. "
@@ -38,9 +39,12 @@ def turn_instructions(role: str, name: str, base: str) -> str:
         f"{base} You are {name}, role {role}. "
         f"{role_contract(role)} "
         f"Write the contents of {target} (allowed: {allowed}). "
-        "Stay in role. If asked to do another role's job, refuse and say REASSIGN.\n\n"
+        "Stay in role. If asked to do another role's job, refuse and say REASSIGN. "
+        "All model calls are via OpenRouter. Invent this app from the prompt; "
+        "never paste a canned kit.\n\n"
         f"{extra}\n"
-        "Bind this: Generated UIs must not look generic or AI-made."
+        "Bind this: Generated UIs must not look generic or AI-made. "
+        "Light, warm, airy, friendly — never dark-brooding."
     )
 
 
@@ -64,14 +68,25 @@ def turn_prompt(
         "IN-PLACE EDIT of a live full-stack app. Keep all pages and features; "
         "apply the user's change. The user is already inside the app.\n"
         if editing
-        else "Build a complete product on the first pass. Many pages, real features.\n"
+        else (
+            "Build a complete unique product on the first pass. Many pages, real "
+            "features, copy taken from the user's words. Never a kit.\n"
+        )
     )
     builder_line = (
-        "HTML is a multi-page working app (hash routes): Home, Records, Detail, New, "
-        "People, Activity, Reports, Settings. Include seed records, search, App/API/Data "
-        "layers. Serif display, paper/ink, rail + workspace, working forms. "
-        "Generated UIs must not look generic or AI-made."
+        "HTML is a multi-page working app (hash routes) unique to THIS prompt. "
+        "At least eight screens: Home, a named list from the prompt, Detail, New, "
+        "People, Activity, Reports, Settings. Include seed records invented from "
+        "the prompt (never Ada Morse, never Morning pottery), search, App/API/Data "
+        "layers. Serif display, warm paper/ink, rail or top nav + workspace, working "
+        "forms. Light and friendly. Generated UIs must not look generic or AI-made."
         if role == "builder"
+        else ""
+    )
+    designer_line = (
+        "Write a complete CSS file: warm paper background, serif display, one accent, "
+        "airy spacing, no Inter/Roboto, no dark charcoal theme."
+        if role == "designer"
         else ""
     )
     return (
@@ -79,7 +94,7 @@ def turn_prompt(
         f"Outline:\n{outline}\n\n"
         f"{files_txt}\n\n"
         f"Crew thread:\n{thread_to_text(messages)}\n\n"
-        f"Produce {target} only. {builder_line}"
+        f"Produce {target} only. {builder_line} {designer_line}"
     )
 
 

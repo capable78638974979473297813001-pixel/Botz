@@ -4,16 +4,19 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{% block title %}Botz{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="/static/style.css" />
   </head>
-  <body>
+  <body class="{% block body_class %}{% endblock %}">
     <header class="top">
       <a class="brand" href="/">Botz</a>
-      <p class="tag">Full-stack apps · group voice · LangGraph</p>
+      <p class="tag">{% block tag %}Describe an app. Step inside.{% endblock %}</p>
       <nav class="nav">
         <a href="/pricing">Pricing</a>
         {% if user %}
-        <a href="/">Builder</a>
+        <a href="/">Home</a>
         <span class="plan-chip">{{ user.plan }}</span>
         <form class="inline" method="post" action="/signout">
           <button class="linkish" type="submit">Sign out</button>
@@ -24,10 +27,10 @@
         {% endif %}
       </nav>
     </header>
+    {% if error %}
+    <p class="banner error">{{ error }}</p>
+    {% endif %}
     <main>
-      {% if error %}
-      <p class="banner error">{{ error }}</p>
-      {% endif %}
       {% block content %}{% endblock %}
     </main>
   </body>

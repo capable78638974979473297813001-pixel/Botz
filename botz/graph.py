@@ -20,14 +20,8 @@ from botz.design import DESIGN_RULES, ui_contract
 from botz.domain import Agent, PlanLimitError, User
 from botz.engine import write_file
 from botz.plans import assert_can_create_bot, assert_role_allowed, get_plan, roster_for
-from botz.preview import (
-    DEFAULT_ENTITIES,
-    DEFAULT_PAGES,
-    DEFAULT_ROUTES,
-    compose_preview,
-    files_map,
-)
-from botz.product import specialize
+from botz.preview import compose_preview, files_map
+from botz.product import derive_product, specialize
 from botz.prompts import planner_instructions, turn_instructions, turn_prompt
 from botz.roles import ROLE_ORDER, default_file_for
 from botz import store
@@ -35,8 +29,8 @@ from botz import store
 InvokeFn = Callable[[dict[str, Any]], str]
 
 
-def _minimum_pages() -> list[dict]:
-    return [dict(page) for page in DEFAULT_PAGES]
+def _minimum_pages(prompt: str = "", title: str = "") -> list[dict]:
+    return [dict(page) for page in derive_product(prompt, title)["pages"]]
 
 
 class TaskState(TypedDict, total=False):
@@ -186,15 +180,18 @@ def compile_app_builder_graph(
                         "purpose": str(item.get("purpose") or ""),
                     }
                 )
+        title = str(data.get("title") or "").strip()
+        product = derive_product(state["prompt"], title)
+        if not title:
+            title = product["title"]
         if len(pages) < 8:
-            pages = _minimum_pages()
+            pages = [dict(page) for page in product["pages"]]
         entities = [item for item in (data.get("entities") or []) if isinstance(item, dict)]
         if len(entities) < 2:
-            entities = [dict(item) for item in DEFAULT_ENTITIES]
+            entities = [dict(item) for item in product["entities"]]
         routes = [item for item in (data.get("routes") or []) if isinstance(item, dict)]
         if len(routes) < 6:
-            routes = [dict(item) for item in DEFAULT_ROUTES]
-        title = str(data.get("title") or "Untitled app").strip() or "Untitled app"
+            routes = [dict(item) for item in product["routes"]]
         summary = str(data.get("summary") or state["prompt"]).strip()
         return {
             "title": title,
@@ -325,7 +322,7 @@ def compile_app_builder_graph(
         edits = [str(item).strip() for item in (state.get("edits") or []) if str(item).strip()]
         if state.get("editing") and state.get("prompt"):
             edits.append(str(state["prompt"]).strip())
-        pages, entities, routes, kit = specialize(
+        pages, entities, routes, product = specialize(
             prompt=state["prompt"],
             title=title,
             pages=state.get("pages") or [],
@@ -348,7 +345,14 @@ def compile_app_builder_graph(
             "pages": pages,
             "entities": entities,
             "routes": routes,
-            "kit": kit["id"],
+            "product": {
+                "id": "derived",
+                "digest": product.get("digest"),
+                "noun": product.get("noun"),
+                "plural": product.get("plural"),
+                "layout": product.get("layout"),
+                "accent": product.get("accent"),
+            },
             "roles": state.get("planned_roles") or [],
             "agent_ids": state.get("agent_ids") or [],
             "messages": state.get("messages") or [],
@@ -433,7 +437,7 @@ def run_app_edit(
             "plan_id": user.plan,
             "title": app.title or spec.get("title") or "Untitled app",
             "summary": spec.get("summary") or app.prompt,
-            "pages": spec.get("pages") or _minimum_pages(),
+            "pages": spec.get("pages") or _minimum_pages(app.prompt, app.title or ""),
             "entities": spec.get("entities") or [],
             "routes": spec.get("routes") or [],
             "planned_roles": spec.get("roles") or [],

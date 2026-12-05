@@ -1,4 +1,6 @@
-from botz.design import DESIGN_RULES, FORBIDDEN_UI, load_skill, ui_contract
+from pathlib import Path
+
+from botz.design import DESIGN_RULES, FORBIDDEN_UI, TOKENS, load_skill, ui_contract
 from botz.prompts import planner_instructions, turn_instructions
 
 
@@ -32,3 +34,13 @@ def test_graph_stores_ui_contract_on_app(client, stub_llm):
     rules = " ".join(spec.get("ui_rules") or [])
     assert "must not look generic or ai-made" in rules.lower()
     assert "UI SKILL" in (spec.get("ui_contract") or "")
+
+
+def test_product_chrome_is_light_cream():
+    css = Path("botz/static/style.css").read_text(encoding="utf-8")
+    assert "--paper: #FFF8EE" in css
+    assert "--sun: #FFE9C8" in css
+    assert "#0f1419" not in css
+    assert TOKENS["paper"].lower() == "#fff8ee"
+    assert "Product chrome is light, warm, and airy" in " ".join(DESIGN_RULES)
+    assert "dark-brooding" in FORBIDDEN_UI
