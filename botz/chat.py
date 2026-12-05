@@ -1,4 +1,4 @@
-"""One conversation with Botz, answered by OpenRouter."""
+"""Conversations with Botz, answered by OpenRouter."""
 
 from __future__ import annotations
 
@@ -29,11 +29,26 @@ def _history_prompt(messages: list[Message]) -> str:
     return "\n\n".join(lines)
 
 
-def thread_for(user: User) -> dict:
-    convo = store.get_or_create_conversation(user.id)
+def thread_for(user: User, conversation_id: str | None = None) -> dict:
+    if conversation_id:
+        convo = store.get_conversation_for_user(conversation_id, user.id)
+    else:
+        convo = store.get_or_create_conversation(user.id)
     return {
         "conversation": convo,
         "messages": store.list_messages(convo.id),
+        "conversations": store.list_conversations(user.id),
+    }
+
+
+def start_thread(user: User, model_id: str | None = None) -> dict:
+    plan = get_plan(user.plan)
+    chosen = assert_model_allowed(plan, model_id)
+    convo = store.create_conversation(user.id, model_id=chosen)
+    return {
+        "conversation": convo,
+        "messages": store.list_messages(convo.id),
+        "conversations": store.list_conversations(user.id),
     }
 
 
@@ -43,6 +58,7 @@ def talk(
     *,
     via: str = "type",
     model_id: str | None = None,
+    conversation_id: str | None = None,
     invoke=None,
 ) -> dict:
     cleaned = (text or "").strip()
@@ -52,7 +68,10 @@ def talk(
     plan = get_plan(user.plan)
     assert_can_talk(plan, store.count_user_messages_this_month(user.id))
     chosen = assert_model_allowed(plan, model_id)
-    convo = store.get_or_create_conversation(user.id, model_id=chosen)
+    if conversation_id:
+        convo = store.get_conversation_for_user(conversation_id, user.id)
+    else:
+        convo = store.get_or_create_conversation(user.id, model_id=chosen)
     if model_id:
         convo = store.set_conversation_model(convo.id, chosen)
     prior = store.list_messages(convo.id)
@@ -71,4 +90,5 @@ def talk(
         "user": user_msg,
         "reply": bot_msg,
         "messages": store.list_messages(convo.id),
+        "conversations": store.list_conversations(user.id),
     }

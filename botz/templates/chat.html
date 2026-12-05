@@ -21,6 +21,21 @@
     </form>
   </nav>
 </header>
+<aside class="tabs" id="tabs" aria-label="Conversations">
+  <form id="start-another" method="post" action="/another">
+    <button class="slip fresh" type="submit" id="another">another</button>
+  </form>
+  {% for slip in slips %}
+  <a
+    class="slip{% if slip.active %} on{% endif %}"
+    href="/?c={{ slip.id }}"
+    data-id="{{ slip.id }}"
+  >
+    <span class="slip-title">{{ slip.title or "—" }}</span>
+    <time datetime="{{ slip.updated_at }}">{{ slip.when }}</time>
+  </a>
+  {% endfor %}
+</aside>
 <div id="log" class="sheet{% if not messages %} empty{% endif %}" role="log" aria-live="polite">{% for msg in messages %}
   <div class="line {% if msg.role == 'user' %}you{% else %}botz{% endif %}">{{ msg.content }}</div>
 {% endfor %}</div>
@@ -37,11 +52,12 @@
     aria-label="Message"
   ></textarea>
   <input type="hidden" name="via" id="via" value="type" />
+  <input type="hidden" name="conversation_id" id="conversation_id" value="{{ conversation.id }}" />
   <button class="send" type="submit" aria-label="Send">Send</button>
 </form>
 <p id="status" class="status" role="status"></p>
 {% endblock %}
 {% block scripts %}
-<script src="/static/voice.js?v=0.6"></script>
-<script src="/static/chat.js?v=0.6"></script>
+<script src="/static/voice.js?v=0.7.1"></script>
+<script src="/static/chat.js?v=0.7.1"></script>
 {% endblock %}
