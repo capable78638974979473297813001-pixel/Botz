@@ -141,19 +141,37 @@ def run_group_talk(
         task = store.create_task(agent.id, f"Group voice: {cleaned[:80]}")
         store.set_task_status(task.id, "completed", result=content)
 
+    html = app.preview_html
+    applied_edit = False
+    if looks_like_spoken_edit(cleaned):
+        applied_edit = True
+        try:
+            from botz.graph import run_app_edit
+
+            result = run_app_edit(user, app.id, cleaned, invoke_llm=invoke_llm)
+            html = result.get("preview_html") or html
+            raw = result.get("spec_json")
+            if raw:
+                try:
+                    edited = json.loads(raw)
+                    edits = list(edited.get("edits") or spec.get("edits") or [])
+                    spec.update(edited)
+                    spec["edits"] = edits
+                except json.JSONDecodeError:
+                    pass
+            spec.setdefault("edits", [])
+            if cleaned not in spec["edits"]:
+                spec["edits"].append(cleaned)
+        except Exception:
+            if html and not edit_visible(html, cleaned):
+                html = apply_in_place_change(html, cleaned)
+            spec.setdefault("edits", []).append(cleaned)
     spec["messages"] = thread
     spec["voice"] = {
         "mode": "group",
         "last_transcript": cleaned,
         "last_speakers": [item["role"] for item in spoken],
     }
-    html = app.preview_html
-    applied_edit = False
-    if looks_like_spoken_edit(cleaned) and html:
-        if not edit_visible(html, cleaned):
-            html = apply_in_place_change(html, cleaned)
-        spec.setdefault("edits", []).append(cleaned)
-        applied_edit = True
     store.set_app_status(
         app.id,
         app.status if app.status == "completed" else "completed",

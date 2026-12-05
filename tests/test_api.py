@@ -249,6 +249,13 @@ def test_generated_app_is_deep_fullstack(client, stub_llm):
     preview = client.get(f"/apps/{created.json()['id']}/preview")
     assert preview.status_code == 200
     assert "hashchange" in preview.text
+    files = client.get(f"/apps/{created.json()['id']}")
+    assert files.status_code == 200
+    assert "files-stage" in files.text
+    assert "studio-bar" in files.text
+    assert "Crew" not in files.text
+    assert "Building…" not in files.text
+    assert "index.html" in files.text
 
 
 def test_in_place_edit_shows_on_live_preview(client, stub_llm):

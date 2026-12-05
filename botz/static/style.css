@@ -563,6 +563,36 @@ button:disabled { opacity: 0.55; cursor: default; filter: none; }
   font-size: 0.72rem;
   background: var(--white);
 }
+body.files-page main {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+.files-stage {
+  padding: 1.25rem 1.5rem 2rem;
+  max-width: 52rem;
+}
+.files-stage .lede {
+  color: var(--muted);
+  margin: 0 0 1rem;
+}
+.file-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--white);
+}
+.file-list li {
+  padding: 0.7rem 0.95rem;
+  border-bottom: 1px solid var(--line);
+}
+.file-list li:last-child { border-bottom: 0; }
+.file-list code {
+  font: 0.9rem/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--ink);
+}
 @media (max-width: 900px) {
   .studio-stage { grid-template-columns: 1fr; }
   .chat { border-right: 0; border-top: 1px solid var(--line); order: 2; max-height: 38vh; }
