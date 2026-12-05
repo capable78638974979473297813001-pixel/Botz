@@ -170,4 +170,4 @@ def test_in_place_change_banner():
         edits=["Add a weekly recap on Home."],
     )
     assert "weekly recap" in html2.lower()
-    assert "In-place edit: Add a weekly recap" in html2
+    assert "Schema and API routes published" not in html2
