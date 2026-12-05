@@ -21,6 +21,8 @@ def test_chat_page_has_optional_voice(client, stub_llm):
     chat = client.get("/static/chat.js")
     assert chat.status_code == 200
     assert "/api/chat" in chat.text
+    assert "/api/chat/new" in chat.text
+    assert "conversation_id" in chat.text
     assert '"voice"' in chat.text or "'voice'" in chat.text
     lowered = page.text.lower()
     for phrase in ("group voice", "every bot answers", "whole crew", "talk to the whole crew"):

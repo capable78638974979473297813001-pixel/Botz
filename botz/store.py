@@ -1,4 +1,4 @@
-"""SQLite persistence for users and the one conversation per account."""
+"""SQLite persistence for users and many conversations per account."""
 
 from __future__ import annotations
 
@@ -30,8 +30,9 @@ CREATE TABLE IF NOT EXISTS users (
 
 CREATE TABLE IF NOT EXISTS conversations (
     id TEXT PRIMARY KEY,
-    user_id TEXT NOT NULL UNIQUE,
+    user_id TEXT NOT NULL,
     model_id TEXT NOT NULL,
+    title TEXT NOT NULL DEFAULT '',
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL,
     FOREIGN KEY (user_id) REFERENCES users(id)
@@ -46,11 +47,16 @@ CREATE TABLE IF NOT EXISTS messages (
     created_at TEXT NOT NULL,
     FOREIGN KEY (conversation_id) REFERENCES conversations(id)
 );
+
+CREATE INDEX IF NOT EXISTS idx_conversations_user_updated
+    ON conversations(user_id, updated_at);
+CREATE INDEX IF NOT EXISTS idx_messages_conversation
+    ON messages(conversation_id, created_at);
 """
 
 
 def _now() -> str:
-    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+    return datetime.now(timezone.utc).isoformat(timespec="milliseconds")
 
 
 def _new_id() -> str:
@@ -64,6 +70,103 @@ def _month_start() -> str:
     )
 
 
+def _title_from(text: str) -> str:
+    cleaned = " ".join((text or "").split())
+    if not cleaned:
+        return ""
+    if len(cleaned) <= 42:
+        return cleaned
+    return cleaned[:41].rstrip(" ,.;:") + "…"
+
+
+def _column_names(conn: sqlite3.Connection, table: str) -> set[str]:
+    return {row[1] for row in conn.execute(f"PRAGMA table_info({table})")}
+
+
+def _user_id_is_unique(conn: sqlite3.Connection) -> bool:
+    for idx in conn.execute("PRAGMA index_list(conversations)").fetchall():
+        if not idx["unique"]:
+            continue
+        cols = [
+            info["name"]
+            for info in conn.execute(f"PRAGMA index_info({idx['name']})").fetchall()
+        ]
+        if cols == ["user_id"]:
+            return True
+    return False
+
+
+def _rebuild_conversations(conn: sqlite3.Connection) -> None:
+    cols = _column_names(conn, "conversations")
+    title_sql = "title" if "title" in cols else "''"
+    conn.execute("PRAGMA foreign_keys = OFF")
+    conn.executescript(
+        f"""
+        CREATE TABLE conversations_new (
+            id TEXT PRIMARY KEY,
+            user_id TEXT NOT NULL,
+            model_id TEXT NOT NULL,
+            title TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            FOREIGN KEY (user_id) REFERENCES users(id)
+        );
+        INSERT INTO conversations_new (id, user_id, model_id, title, created_at, updated_at)
+        SELECT id, user_id, model_id, {title_sql}, created_at, updated_at
+        FROM conversations;
+        DROP TABLE conversations;
+        ALTER TABLE conversations_new RENAME TO conversations;
+        """
+    )
+    conn.execute(
+        """
+        CREATE INDEX IF NOT EXISTS idx_conversations_user_updated
+            ON conversations(user_id, updated_at)
+        """
+    )
+    conn.execute("PRAGMA foreign_keys = ON")
+
+
+def _backfill_titles(conn: sqlite3.Connection) -> None:
+    rows = conn.execute(
+        """
+        SELECT m.conversation_id, m.content
+        FROM messages m
+        INNER JOIN conversations c ON c.id = m.conversation_id
+        WHERE c.title = ''
+          AND m.role = 'user'
+          AND m.created_at = (
+            SELECT MIN(m2.created_at)
+            FROM messages m2
+            WHERE m2.conversation_id = m.conversation_id
+              AND m2.role = 'user'
+          )
+        """
+    ).fetchall()
+    for row in rows:
+        conn.execute(
+            "UPDATE conversations SET title = ? WHERE id = ? AND title = ''",
+            (_title_from(row["content"]), row["conversation_id"]),
+        )
+
+
+def _prepare(conn: sqlite3.Connection) -> None:
+    conn.executescript(_SCHEMA)
+    if "conversations" not in {
+        row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")
+    }:
+        return
+    cols = _column_names(conn, "conversations")
+    if _user_id_is_unique(conn) or "title" not in cols:
+        if _user_id_is_unique(conn):
+            _rebuild_conversations(conn)
+        elif "title" not in cols:
+            conn.execute(
+                "ALTER TABLE conversations ADD COLUMN title TEXT NOT NULL DEFAULT ''"
+            )
+    _backfill_titles(conn)
+
+
 def _connect(path: str | Path | None = None) -> sqlite3.Connection:
     db = Path(path or db_path())
     db.parent.mkdir(parents=True, exist_ok=True)
@@ -71,7 +174,7 @@ def _connect(path: str | Path | None = None) -> sqlite3.Connection:
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     conn.execute("PRAGMA busy_timeout = 5000")
-    conn.executescript(_SCHEMA)
+    _prepare(conn)
     conn.commit()
     return conn
 
@@ -87,10 +190,16 @@ def _user_from_row(row: sqlite3.Row) -> User:
 
 
 def _convo_from_row(row: sqlite3.Row) -> Conversation:
+    title = ""
+    try:
+        title = row["title"] or ""
+    except (IndexError, KeyError):
+        title = ""
     return Conversation(
         id=row["id"],
         user_id=row["user_id"],
         model_id=row["model_id"],
+        title=title,
         created_at=row["created_at"],
         updated_at=row["updated_at"],
     )
@@ -182,34 +291,99 @@ def set_user_plan(user_id: str, plan: PlanId) -> User:
     return get_user(user_id)
 
 
-def get_or_create_conversation(
-    user_id: str, model_id: str | None = None
-) -> Conversation:
+def _empty_conversation_row(conn: sqlite3.Connection, user_id: str) -> sqlite3.Row | None:
+    return conn.execute(
+        """
+        SELECT conversations.*
+        FROM conversations
+        WHERE conversations.user_id = ?
+          AND NOT EXISTS (
+            SELECT 1 FROM messages WHERE messages.conversation_id = conversations.id
+          )
+        ORDER BY conversations.updated_at DESC, conversations.id DESC
+        LIMIT 1
+        """,
+        (user_id,),
+    ).fetchone()
+
+
+def create_conversation(user_id: str, model_id: str | None = None) -> Conversation:
     get_user(user_id)
     chosen = (model_id or "").strip() or DEFAULT_MODEL
     with _connect() as conn:
-        row = conn.execute(
-            "SELECT * FROM conversations WHERE user_id = ?",
-            (user_id,),
-        ).fetchone()
-        if row is not None:
-            return _convo_from_row(row)
+        empty = _empty_conversation_row(conn, user_id)
+        if empty is not None:
+            if chosen and empty["model_id"] != chosen:
+                conn.execute(
+                    """
+                    UPDATE conversations
+                    SET model_id = ?, updated_at = ?
+                    WHERE id = ?
+                    """,
+                    (chosen, _now(), empty["id"]),
+                )
+                empty = conn.execute(
+                    "SELECT * FROM conversations WHERE id = ?",
+                    (empty["id"],),
+                ).fetchone()
+            return _convo_from_row(empty)
         now = _now()
         convo = Conversation(
             id=_new_id(),
             user_id=user_id,
             model_id=chosen,
+            title="",
             created_at=now,
             updated_at=now,
         )
         conn.execute(
             """
-            INSERT INTO conversations (id, user_id, model_id, created_at, updated_at)
-            VALUES (?, ?, ?, ?, ?)
+            INSERT INTO conversations (id, user_id, model_id, title, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?)
             """,
-            (convo.id, convo.user_id, convo.model_id, convo.created_at, convo.updated_at),
+            (
+                convo.id,
+                convo.user_id,
+                convo.model_id,
+                convo.title,
+                convo.created_at,
+                convo.updated_at,
+            ),
         )
     return convo
+
+
+def get_or_create_conversation(
+    user_id: str, model_id: str | None = None
+) -> Conversation:
+    get_user(user_id)
+    with _connect() as conn:
+        row = conn.execute(
+            """
+            SELECT * FROM conversations
+            WHERE user_id = ?
+            ORDER BY updated_at DESC, rowid DESC
+            LIMIT 1
+            """,
+            (user_id,),
+        ).fetchone()
+    if row is not None:
+        return _convo_from_row(row)
+    return create_conversation(user_id, model_id)
+
+
+def list_conversations(user_id: str) -> list[Conversation]:
+    get_user(user_id)
+    with _connect() as conn:
+        rows = conn.execute(
+            """
+            SELECT * FROM conversations
+            WHERE user_id = ?
+            ORDER BY updated_at DESC, rowid DESC
+            """,
+            (user_id,),
+        ).fetchall()
+    return [_convo_from_row(row) for row in rows]
 
 
 def get_conversation(conversation_id: str) -> Conversation:
@@ -221,6 +395,13 @@ def get_conversation(conversation_id: str) -> Conversation:
     if row is None:
         raise NotFoundError(f"Conversation {conversation_id!r} not found.")
     return _convo_from_row(row)
+
+
+def get_conversation_for_user(conversation_id: str, user_id: str) -> Conversation:
+    convo = get_conversation(conversation_id)
+    if convo.user_id != user_id:
+        raise NotFoundError(f"Conversation {conversation_id!r} not found.")
+    return convo
 
 
 def set_conversation_model(conversation_id: str, model_id: str) -> Conversation:
@@ -278,10 +459,30 @@ def add_message(
                 msg.created_at,
             ),
         )
-        conn.execute(
-            "UPDATE conversations SET updated_at = ? WHERE id = ?",
-            (msg.created_at, conversation_id),
-        )
+        if role == "user":
+            current = conn.execute(
+                "SELECT title FROM conversations WHERE id = ?",
+                (conversation_id,),
+            ).fetchone()
+            if current is not None and not (current["title"] or "").strip():
+                conn.execute(
+                    """
+                    UPDATE conversations
+                    SET title = ?, updated_at = ?
+                    WHERE id = ?
+                    """,
+                    (_title_from(cleaned), msg.created_at, conversation_id),
+                )
+            else:
+                conn.execute(
+                    "UPDATE conversations SET updated_at = ? WHERE id = ?",
+                    (msg.created_at, conversation_id),
+                )
+        else:
+            conn.execute(
+                "UPDATE conversations SET updated_at = ? WHERE id = ?",
+                (msg.created_at, conversation_id),
+            )
     return msg
 
 
@@ -291,7 +492,7 @@ def list_messages(conversation_id: str) -> list[Message]:
             """
             SELECT * FROM messages
             WHERE conversation_id = ?
-            ORDER BY created_at ASC, id ASC
+            ORDER BY created_at ASC, rowid ASC
             """,
             (conversation_id,),
         ).fetchall()

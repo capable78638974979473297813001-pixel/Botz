@@ -90,6 +90,51 @@ def test_chat_roundtrip(client, stub_llm):
     assert len(body["messages"]) == 2
     again = client.get("/api/chat")
     assert len(again.json()["messages"]) == 2
+    assert body["conversation_id"] == again.json()["conversation_id"]
+    assert again.json()["conversations"][0]["title"] == "What is 2 plus 2?"
+
+
+def test_new_and_resume_conversations(client, stub_llm):
+    signup(client)
+    first = client.post("/api/chat", json={"content": "Talk about bread."})
+    assert first.status_code == 200, first.text
+    first_id = first.json()["conversation_id"]
+    created = client.post("/api/chat/new", json={})
+    assert created.status_code == 200, created.text
+    second_id = created.json()["conversation_id"]
+    assert second_id != first_id
+    assert created.json()["messages"] == []
+    second = client.post(
+        "/api/chat",
+        json={"content": "Talk about rain.", "conversation_id": second_id},
+    )
+    assert second.status_code == 200, second.text
+    assert second.json()["conversation_id"] == second_id
+    listed = client.get("/api/chat")
+    ids = [item["id"] for item in listed.json()["conversations"]]
+    assert ids == [second_id, first_id]
+    opened = client.get(f"/api/chat/{first_id}")
+    assert opened.status_code == 200
+    assert [msg["content"] for msg in opened.json()["messages"] if msg["role"] == "user"] == [
+        "Talk about bread."
+    ]
+    latest = client.get("/api/chat")
+    assert latest.json()["conversation_id"] == second_id
+
+
+def test_conversation_is_private(client, stub_llm):
+    signup(client, email="owner@example.com")
+    sent = client.post("/api/chat", json={"content": "Private stool."})
+    convo_id = sent.json()["conversation_id"]
+    client.post("/api/auth/signout")
+    signup(client, email="other@example.com")
+    missing = client.get(f"/api/chat/{convo_id}")
+    assert missing.status_code == 404
+    blocked = client.post(
+        "/api/chat",
+        json={"content": "Peek.", "conversation_id": convo_id},
+    )
+    assert blocked.status_code == 404
 
 
 def test_voice_flag_is_stored(client, stub_llm):
@@ -161,6 +206,9 @@ def test_html_signup_opens_the_bar(client, stub_llm):
     assert 'id="said"' in home.text
     assert 'id="mic"' in home.text
     assert 'id="log"' in home.text
+    assert 'id="tabs"' in home.text
+    assert 'id="another"' in home.text
+    assert 'name="conversation_id"' in home.text
     assert "/static/voice.js" in home.text
     assert "/static/chat.js" in home.text
     lowered = home.text.lower()
@@ -183,6 +231,16 @@ def test_html_signup_opens_the_bar(client, stub_llm):
     after = client.get("/")
     assert "Are you there?" in after.text
     assert "Across the counter" in after.text
+    first_id = client.get("/api/chat").json()["conversation_id"]
+    another = client.post("/another", follow_redirects=False)
+    assert another.status_code == 303
+    assert another.headers["location"].startswith("/?c=")
+    second_page = client.get(another.headers["location"])
+    assert 'id="log" class="sheet empty"' in second_page.text
+    resumed = client.get(f"/?c={first_id}")
+    assert "Are you there?" in resumed.text
+    assert "Across the counter" in resumed.text
+    assert 'class="slip on"' in resumed.text
 
 
 def test_signup_html_requires_plan_field(client):

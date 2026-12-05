@@ -1,4 +1,4 @@
-"""Domain types for users, plans, and the one conversation."""
+"""Domain types for users, plans, and conversations."""
 
 from __future__ import annotations
 
@@ -36,6 +36,7 @@ class Conversation:
     id: str
     user_id: str
     model_id: str
+    title: str
     created_at: str
     updated_at: str
 

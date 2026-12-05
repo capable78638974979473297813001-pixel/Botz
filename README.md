@@ -2,7 +2,7 @@
 
 A conversation on [OpenRouter](https://openrouter.ai). Hosted on Render.
 
-Type or talk. Paid-only.
+Type or talk. Threads stay. Paid-only.
 
 ## Plans (USD/month)
 

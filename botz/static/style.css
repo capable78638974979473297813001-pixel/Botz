@@ -196,11 +196,125 @@ input:focus, textarea:focus, select:focus {
 
 body.room { overflow: hidden; }
 body.room .banner { position: relative; z-index: 3; }
+.tabs {
+  position: fixed;
+  z-index: 3;
+  left: 11px;
+  top: 4.15rem;
+  bottom: 5.7rem;
+  width: 11.6rem;
+  overflow: auto;
+  padding: 0.15rem 0.55rem 0.8rem 0.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+  scrollbar-width: thin;
+}
+.tabs::-webkit-scrollbar { width: 6px; }
+.tabs::-webkit-scrollbar-thumb { background: rgba(154, 112, 64, 0.35); }
+.tabs::before {
+  content: "";
+  position: sticky;
+  top: 0;
+  height: 10px;
+  margin: 0 0 0.15rem 0.85rem;
+  width: 10px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #d8b06a, var(--brass) 62%, #6a4a24);
+  box-shadow: 0 1px 0 rgba(255, 246, 232, 0.4), 4px 1px 0 rgba(30, 23, 16, 0.12);
+  flex: none;
+  align-self: flex-start;
+}
+#start-another { margin: 0; }
+button.slip { appearance: none; -webkit-appearance: none; }
+.slip {
+  display: block;
+  width: 100%;
+  text-align: left;
+  text-decoration: none;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      transparent 0 9px,
+      rgba(179, 58, 34, 0.08) 9px 10px
+    ),
+    var(--foam);
+  border: 1px solid rgba(154, 112, 64, 0.38);
+  border-left: 0;
+  border-radius: 0 3px 11px 0;
+  padding: 0.52rem 0.55rem 0.42rem 0.7rem;
+  box-shadow: 3px 3px 0 rgba(30, 23, 16, 0.05);
+  transform: none;
+  color: var(--ink);
+  position: relative;
+  cursor: pointer;
+}
+.slip::before {
+  content: "";
+  position: absolute;
+  left: -3px;
+  top: 0.55rem;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--linen);
+  box-shadow: inset 0 0 0 1px rgba(154, 112, 64, 0.45);
+}
+.slip-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 0.78rem;
+  line-height: 1.25;
+  letter-spacing: -0.03em;
+  font-weight: 700;
+}
+.slip time {
+  display: block;
+  margin-top: 0.22rem;
+  color: var(--mute);
+  font-size: 0.64rem;
+  letter-spacing: 0.04em;
+  text-transform: lowercase;
+}
+.slip.on {
+  background: #fffaf0;
+  transform: translateX(7px);
+  box-shadow: 5px 4px 0 rgba(30, 23, 16, 0.07);
+  border-color: rgba(30, 23, 16, 0.28);
+}
+.slip.on::after {
+  content: "";
+  position: absolute;
+  top: -5px;
+  right: 10px;
+  width: 11px;
+  height: 16px;
+  background: var(--brass);
+  border-radius: 2px 2px 3px 3px;
+  box-shadow: inset 0 2px 0 rgba(255, 246, 232, 0.35);
+}
+.slip.fresh {
+  background: transparent;
+  border-style: dashed;
+  color: var(--mute);
+  font-weight: 800;
+  letter-spacing: -0.05em;
+  font-size: 0.82rem;
+  transform: none;
+  box-shadow: none;
+  padding: 0.45rem 0.55rem;
+}
+.slip.fresh::before,
+.slip.fresh::after { display: none; }
+.slip.fresh:hover { color: var(--ink); border-color: var(--ink); }
 .sheet {
   position: absolute;
   top: 4.15rem;
   bottom: 5.7rem;
-  left: max(2.6rem, 11vw);
+  left: 13.4rem;
   right: 1.4rem;
   max-width: 42rem;
   overflow: auto;
@@ -307,7 +421,7 @@ body.room .banner { position: relative; z-index: 3; }
 }
 .status {
   position: fixed;
-  left: max(2.6rem, 11vw);
+  left: 13.4rem;
   bottom: 5.85rem;
   margin: 0;
   color: var(--mute);
@@ -330,7 +444,43 @@ body.room .banner { position: relative; z-index: 3; }
 @media (max-width: 720px) {
   .price-grid { grid-template-columns: 1fr; }
   .wordmark.big { font-size: 2.4rem; }
-  .sheet, .status { left: 1.7rem; right: 0.85rem; }
+  .tabs {
+    top: auto;
+    left: 11px;
+    right: 0;
+    bottom: 5.55rem;
+    width: auto;
+    height: 4.35rem;
+    flex-direction: row;
+    align-items: stretch;
+    gap: 0.35rem;
+    padding: 0.35rem 0.7rem 0.2rem 1.15rem;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tabs::before {
+    display: none;
+  }
+  #start-another { flex: none; }
+  .slip {
+    min-width: 7.6rem;
+    max-width: 9.2rem;
+    flex: none;
+  }
+  .slip.on { transform: translateY(-4px); }
+  .sheet {
+    top: 4.05rem;
+    bottom: 9.9rem;
+    left: 1.7rem;
+    right: 0.85rem;
+  }
+  .status {
+    left: 1.7rem;
+    right: 0.85rem;
+    bottom: 10.05rem;
+  }
   .trough { padding-left: 1.7rem; padding-right: 0.85rem; }
   .line.botz { font-size: 1.1rem; }
   .mast {
