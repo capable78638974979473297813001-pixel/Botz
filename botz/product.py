@@ -71,7 +71,7 @@ DISPLAY_FACES: tuple[str, ...] = (
     'Palatino, Georgia, "Times New Roman", serif',
 )
 
-LAYOUTS: tuple[str, ...] = ("rail", "top", "split")
+LAYOUTS: tuple[str, ...] = ("rail", "top", "split", "stack", "board")
 
 STOP = frozenset(
     """
@@ -318,7 +318,7 @@ def derive_product(prompt: str, title: str = "") -> dict[str, Any]:
         "plural": plural,
         "list_slug": plural,
         "detail_slug": noun,
-        "layout": _pick(LAYOUTS, digest, 8),
+        "layout": _pick(LAYOUTS, digest, 24),
         "display": _pick(DISPLAY_FACES, digest, 16),
         "home_label": f"Today in {plural}",
         "columns": _columns(plural, prompt),

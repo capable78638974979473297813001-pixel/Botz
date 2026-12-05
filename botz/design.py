@@ -18,7 +18,7 @@ DESIGN_RULES: tuple[str, ...] = (
     "Display type must be a serif pairing (Palatino, Iowan, or Georgia), never Inter/Roboto/Arial as the headline face.",
     "No purple-to-blue SaaS gradients, glassmorphism, or emoji feature grids.",
     "No centered Welcome-to-your-app heroes or three equal icon cards.",
-    "Use paper, ink, one accent, one danger. 8px spacing. Rail plus main workspace.",
+    "Use paper, ink, one accent, one danger. 8px spacing. Distinct layout: left rail, top pills, right split, stacked column, or dense board.",
     "Preview must expose App, API, and Data — not a no-code widget.",
     "At least eight named screens with hash routes, seed records, search, detail, people, activity, reports, and settings.",
     "Product chrome is light, warm, and airy — never dark-brooding.",
