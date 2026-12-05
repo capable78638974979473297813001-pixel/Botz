@@ -1,75 +1,81 @@
 {% extends "base.html" %}
-{% block title %}Builder · Botz{% endblock %}
+{% block title %}Home · Botz{% endblock %}
+{% block body_class %}home{% endblock %}
 {% block content %}
-<section class="grid">
-  <div class="card">
-    <h1>Build an app</h1>
-    <p class="muted">
-      First prompt generates a full-stack product (backend, frontend, data).
-      You are then dropped inside it. Talk to the whole crew — not one bot at a time.
-    </p>
-    <form method="post" action="/apps">
-      <label>
-        App prompt
-        <textarea name="prompt" required rows="7" placeholder="A quiet habit tracker for two people, with streaks and a weekly recap."></textarea>
-      </label>
-      <label>
-        Model
-        <select name="model_id">
-          {% for model in models %}
-          <option value="{{ model.id }}" {% if model.id == default_model %}selected{% endif %}>
-            {{ model.label }} · {{ model.cost }} — {{ model.id }}
-          </option>
-          {% endfor %}
-        </select>
-      </label>
-      <label>
-        Or any OpenRouter model id
-        <input name="custom_model_id" placeholder="{{ default_model }}" />
-      </label>
-      <button type="submit">Build with LangGraph</button>
-    </form>
-  </div>
-  <div>
-    <div class="card">
-      <h1>Your plan</h1>
-      <p class="pill">{{ plan.name }} · ${{ plan.price_usd }}/mo</p>
-      <p class="muted">
-        Bots {{ bot_count }}{% if plan.max_bots is not none %} / {{ plan.max_bots }}{% else %} / unlimited{% endif %}
-        · Builds this month {{ builds }}{% if plan.max_monthly_builds is not none %} / {{ plan.max_monthly_builds }}{% else %} / unlimited{% endif %}
+<div class="dash">
+  <aside class="side">
+    <a class="brand" href="/">Botz</a>
+    <a href="/">New</a>
+    <a href="/pricing">Plans</a>
+    <p class="recents-label">Projects</p>
+    {% for app in apps[:8] %}
+    <a class="recent" href="/apps/{{ app.id }}/live">{{ app.title or app.prompt[:36] }}</a>
+    {% else %}
+    <span class="recent muted">No apps yet</span>
+    {% endfor %}
+    <div class="spacer"></div>
+    <a class="upgrade" href="/pricing">
+      <strong>{{ plan.name }} · ${{ plan.price_usd }}/mo</strong>
+      <span>Account and plan. Paid only.</span>
+    </a>
+    <div class="account">
+      <span class="avatar">{{ user.email[:1] | upper }}</span>
+      <span>
+        <strong>{{ user.email.split('@')[0] }}</strong>
+        <form class="inline" method="post" action="/signout">
+          <button class="linkish" type="submit">Sign out</button>
+        </form>
+      </span>
+    </div>
+  </aside>
+  <div class="canvas">
+    <section class="hero">
+      <p class="eyebrow">Ready to build</p>
+      <h1>What should we make?</h1>
+      <p class="lead">
+        First prompt generates a unique full-stack product. You land inside it.
+        Talk to the whole crew — not one bot at a time.
       </p>
-      <p><a href="/pricing">Change plan</a></p>
-    </div>
-    <div class="card">
-      <h1>Apps</h1>
+      <form class="composer" id="build-form" method="post" action="/apps">
+        <textarea name="prompt" required rows="5" placeholder="A quiet two-person habit tracker with streaks and a Sunday recap…"></textarea>
+        <div class="composer-bar">
+          <span class="muted">Build</span>
+          <select name="model_id" aria-label="Model">
+            {% for model in models %}
+            <option value="{{ model.id }}" {% if model.id == default_model %}selected{% endif %}>
+              {{ model.label }}
+            </option>
+            {% endfor %}
+          </select>
+          <input type="hidden" name="custom_model_id" value="" />
+          <span class="grow"></span>
+          <button class="send" type="submit" aria-label="Build">→</button>
+        </div>
+      </form>
       {% if apps %}
-      <ul class="list">
+      <div class="projects">
+        <h2>My projects</h2>
         {% for app in apps %}
-        <li>
-          <a href="/apps/{{ app.id }}/live">{{ app.title or app.prompt[:60] }}</a>
+        <a href="/apps/{{ app.id }}/live">
+          <span>{{ app.title or app.prompt[:60] }}</span>
           <span class="status {{ app.status }}">{{ app.status }}</span>
-        </li>
+        </a>
         {% endfor %}
-      </ul>
-      {% else %}
-      <p class="muted">No apps yet. Prompt the crew to start.</p>
+      </div>
       {% endif %}
-    </div>
-    <div class="card">
-      <h1>Bots</h1>
-      {% if agents %}
-      <ul class="list">
-        {% for agent in agents %}
-        <li>
-          <a href="/agents/{{ agent.id }}">{{ agent.name }}</a>
-          <span class="muted">{{ agent.role }}</span>
-        </li>
-        {% endfor %}
-      </ul>
-      {% else %}
-      <p class="muted">No bots spawned yet.</p>
-      {% endif %}
-    </div>
+    </section>
   </div>
-</section>
+</div>
+<div class="building" id="building">
+  <div>
+    <p class="eyebrow">Crew at work</p>
+    <h2>Writing a unique app…</h2>
+    <p class="muted">Planner, architect, designer, builder, reviewer — exclusive file locks, OpenRouter.</p>
+  </div>
+</div>
+<script>
+  document.getElementById("build-form").addEventListener("submit", function () {
+    document.getElementById("building").classList.add("on");
+  });
+</script>
 {% endblock %}

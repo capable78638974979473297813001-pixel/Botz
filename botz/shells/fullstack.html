@@ -31,10 +31,27 @@
     }
     .shell { display: grid; grid-template-columns: 240px 1fr; min-height: 100%; }
     aside {
-      padding: 28px 22px 40px;
+      padding: 32px 24px 48px;
       border-right: 1px solid var(--line);
       background: var(--card);
     }
+    body.top .shell { grid-template-columns: 1fr; }
+    body.top aside {
+      display: flex; align-items: center; gap: 28px; flex-wrap: wrap;
+      border-right: 0; border-bottom: 1px solid var(--line); padding: 22px 32px;
+    }
+    body.top aside .lede { margin: 0; max-width: 28rem; }
+    body.top .rail { display: flex; gap: 4px; flex-wrap: wrap; margin-left: auto; }
+    body.top .rail button {
+      width: auto; border: 0; padding: 8px 12px; border-bottom: 0; border-radius: 999px;
+    }
+    body.top .rail button.active { background: var(--paper); }
+    body.top main { max-width: 1080px; margin: 0 auto; padding: 36px 40px 72px; }
+    body.split .shell { grid-template-columns: 280px 1fr; }
+    body.split aside { padding: 40px 28px; }
+    body.split main { padding: 40px 48px 80px; max-width: 980px; }
+    body.split .stats { grid-template-columns: 1fr 1fr; border: 0; background: transparent; gap: 14px; }
+    body.split .stat { border: 1px solid var(--line); padding: 22px 24px; }
     .mark {
       font-size: 11px;
       letter-spacing: 0.18em;
@@ -124,7 +141,7 @@
     }
   </style>
 </head>
-<body>
+<body class="__LAYOUT__">
   <div class="shell">
     <aside>
       <p class="mark">Live workspace</p>

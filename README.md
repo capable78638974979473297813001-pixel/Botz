@@ -1,8 +1,8 @@
 # Botz
 
-Full-stack apps on [LangGraph](https://github.com/langchain-ai/langgraph), using [OpenRouter](https://openrouter.ai).
+Full-stack apps on [LangGraph](https://github.com/langchain-ai/langgraph), using [OpenRouter](https://openrouter.ai). Hosted on Render.
 
-This is not a generic AI app builder. A paid plan, one prompt, and a role-bound crew generates **backend + frontend + data** — at least eight working screens, schema, and API. You are then dropped **inside** the product. Type a change in place, or **talk to every bot at once** (group voice). Exclusive file locks, human UI rules, rewind, brand kits, and share links are built into the engine.
+A paid plan, one prompt, and a role-bound crew writes **backend + frontend + data** — unique to the prompt, never a habit/studio/inventory kit. You land **inside** the app. Type a change, or talk to every bot at once. Exclusive file locks. Light, warm product chrome: prompt-first home, chat beside a live preview canvas, prompt dock.
 
 ## Plans (USD/month)
 
@@ -14,34 +14,9 @@ Payments are **not charged in v1**. The plan is stored on the user and **limits 
 | Pro | $45 | Unlimited | 500 |
 | Enterprise | $200 | Unlimited | Unlimited |
 
-## Setup
+## Secrets
 
-```bash
-python -m venv .venv
-source .venv/bin/activate
-pip install -e ".[dev]"
-cp .env.example .env
-```
-
-Local development reads `OPENROUTER_API_KEY` from `.env` (via python-dotenv). Get a key at [openrouter.ai/keys](https://openrouter.ai/keys). Never commit `.env` or paste a real key into the repo.
-
-```
-OPENROUTER_API_KEY=sk-or-...
-```
-
-## GitHub Actions secret
-
-CI reads the same name from GitHub Actions secrets (`secrets.OPENROUTER_API_KEY`). It is not stored in the repo. Local runs still use `.env`; this secret is only for GitHub Actions.
-
-To add it (repo admin):
-
-1. Open the repository on GitHub.
-2. **Settings → Secrets and variables → Actions**.
-3. **New repository secret**.
-4. Name: `OPENROUTER_API_KEY` (must match exactly).
-5. Value: your OpenRouter key. Save.
-
-If the secret is missing, GitHub injects an empty value. Mocked tests still pass.
+Live Render already has `OPENROUTER_API_KEY`. Never paste the key in chat. Tests use a fake LLM and do not need the key.
 
 ## Run
 
@@ -52,8 +27,6 @@ python -m botz
 Binds to `0.0.0.0` and `$PORT` (default `8000`).
 
 ## Tests
-
-Graphs, locks, roles, UI skills, and group voice run with a fake LLM. They do **not** need `OPENROUTER_API_KEY` locally or in CI. The test fixtures strip the env var even when GitHub Actions injects the secret, so mocked tests stay hermetic.
 
 ```bash
 pytest

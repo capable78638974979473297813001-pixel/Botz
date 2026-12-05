@@ -28,7 +28,8 @@ def complete(instructions: str, prompt: str, model_id: str) -> str:
         model=model_id,
         api_key=get_api_key(),
         base_url=OPENROUTER_BASE_URL,
-        temperature=0.3,
+        temperature=0.7,
+        max_tokens=8192,
         default_headers={
             "HTTP-Referer": "https://github.com/capable78638974979473297813001-pixel/Botz",
             "X-Title": "Botz",

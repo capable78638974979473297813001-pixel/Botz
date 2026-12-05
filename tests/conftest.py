@@ -12,6 +12,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from botz.api import app
+from botz.preview import fallback_app
+from botz.product import derive_product
 
 
 @pytest.fixture(autouse=True)
@@ -25,15 +27,25 @@ def client():
     return TestClient(app)
 
 
+def _user_prompt(state: dict) -> str:
+    text = str(state.get("task_prompt") or state.get("prompt") or "")
+    if "User request:" in text:
+        return text.split("User request:", 1)[1].split("\n\n", 1)[0].strip()
+    return text.strip()
+
+
 def fake_llm(state: dict) -> str:
-    """Deterministic stand-in for OpenRouter. No network, no key."""
+    """Deterministic stand-in for OpenRouter. Unique per prompt. No network, no key."""
     stage = state.get("stage")
+    role = state.get("role") or ""
     instructions = state.get("instructions") or ""
+    prompt = _user_prompt(state)
+    product = derive_product(prompt)
     if stage == "plan" or "Return JSON only" in instructions:
         return json.dumps(
             {
-                "title": "Habit Garden",
-                "summary": "A quiet tracker for two people.",
+                "title": product["title"],
+                "summary": product["summary"],
                 "roles": [
                     {
                         "role": "planner",
@@ -61,23 +73,42 @@ def fake_llm(state: dict) -> str:
                         "instructions": "You review quality.",
                     },
                 ],
-                "pages": [{"name": "Home", "purpose": "Landing and streaks."}],
+                "pages": product["pages"],
+                "entities": product["entities"],
+                "routes": product["routes"],
             }
         )
     if stage == "assemble" or "You assemble a Botz preview" in instructions:
-        return (
-            "<!DOCTYPE html><html><body><h1>Habit Garden</h1>"
-            "<p>Built by Botz.</p></body></html>"
+        return fallback_app(
+            title=product["title"],
+            summary=product["summary"],
+            pages=product["pages"],
+            prompt=prompt,
         )
-    if stage == "voice" or state.get("group"):
-        role = state.get("role") or "crew"
-        name = state.get("agent_name") or "bot"
+    if role == "builder" or "index.html" in instructions:
+        return fallback_app(
+            title=product["title"],
+            summary=product["summary"],
+            pages=product["pages"],
+            prompt=prompt,
+        )
+    if role == "designer" or "styles.css" in instructions:
         return (
-            f"{name} here, speaking as {role} with the whole crew. "
-            f"I heard you, and I will stay on {role} work this turn."
+            f":root{{--paper:{product['paper']};--ink:{product['ink']};"
+            f"--accent:{product['accent']};--danger:{product['danger']};}}"
+            "body{background:var(--paper);color:var(--ink);}"
+        )
+    if role == "architect" or "schema.sql" in instructions:
+        return product["schema"]
+    if stage == "voice" or state.get("group"):
+        name = state.get("agent_name") or "bot"
+        spoken_role = state.get("role") or "crew"
+        return (
+            f"{name} here, speaking as {spoken_role} with the whole crew. "
+            f"I heard you, and I will stay on {spoken_role} work this turn."
         )
     name = state.get("agent_name") or state.get("role") or "agent"
-    return f"{name} contributed to {state.get('task_prompt', '')[:40]}"
+    return f"{name} contributed to {prompt[:40]}"
 
 
 @pytest.fixture

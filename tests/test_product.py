@@ -1,27 +1,45 @@
-from botz.product import looks_like_spoken_edit, pick_kit
+from botz.product import derive_product, looks_like_spoken_edit
 from botz.preview import fallback_app
 from tests.conftest import signup
 
 
-def test_kits_follow_the_prompt():
-    assert pick_kit("A two-person habit tracker with streaks.")["id"] == "habits"
-    assert pick_kit("A studio booking system.")["id"] == "studio"
-    assert pick_kit("An inventory ledger for a warehouse.")["id"] == "inventory"
-    assert pick_kit("A notes app for chefs.")["id"] == "kitchen"
+def test_derived_products_are_unique_per_prompt():
+    habit = derive_product("A two-person habit tracker with streaks.")
+    studio = derive_product("A studio booking system.")
+    stock = derive_product("An inventory ledger for a warehouse.")
+    assert habit["id"] == "derived"
+    assert studio["id"] == "derived"
+    assert habit["noun"] != studio["noun"]
+    assert habit["plural"] == "habits"
+    assert studio["plural"] == "bookings"
+    assert stock["noun"] in {"inventory", "item", "ledger", "warehouse"}
+    assert habit["accent"] != studio["accent"] or habit["layout"] != studio["layout"]
+    assert habit["records"][0]["title"] != studio["records"][0]["title"]
+    assert habit["people"][0]["name"] != "Ada Morse"
+    assert studio["people"][0]["name"] != "Ada Morse"
 
 
-def test_studio_fallback_uses_bookings():
+def test_same_prompt_is_stable():
+    first = derive_product("A two-person habit tracker with streaks.")
+    second = derive_product("A two-person habit tracker with streaks.")
+    assert first["digest"] == second["digest"]
+    assert first["records"] == second["records"]
+    assert first["accent"] == second["accent"]
+
+
+def test_fallback_is_unique_and_not_a_kit():
     html = fallback_app(
-        title="Yard",
-        summary="Sessions on the board.",
+        title="",
+        summary="",
         pages=[],
-        prompt="A studio booking system.",
+        prompt="A studio booking system for a pottery yard.",
     )
     assert "Bookings" in html
     assert "/api/bookings" in html
     assert "CREATE TABLE bookings" in html
-    assert "Morning pottery" in html
-    assert "Records" not in html or "Bookings" in html
+    assert "Morning pottery" not in html
+    assert "Ada Morse" not in html
+    assert "Welcome to your app" not in html
 
 
 def test_spoken_edit_cues():

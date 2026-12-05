@@ -3,7 +3,12 @@
 This skill is bound into every Botz generation. Do not skip it.
 
 Botz generates **full-stack apps** (backend + frontend + data). The interface
-must look designed by a person, never generic or AI-made.
+must look designed by a person, never generic or AI-made. Light, warm, airy,
+and friendly — never dark-brooding.
+
+Each prompt produces a **unique** product. Never fall back to a habit tracker
+kit, a studio booking kit, or an inventory ledger kit. Invent copy, records,
+people, palette, and layout from the user's words.
 
 ## Forbidden (reject these)
 
@@ -14,15 +19,19 @@ must look designed by a person, never generic or AI-made.
 - Default Bootstrap / Tailwind palette (indigo-600, gray-50, rounded-2xl stacks)
 - Dummy Latin, lorem ipsum, or "Get started in seconds" marketing copy
 - Toy landing pages or no-code widgets posing as the product
+- Canned kits (habit garden, morning pottery, Ada Morse, oak slats)
+- Dark charcoal dashboards, terminal chrome, or brooding noir UI
+- Copying another builder's wordmark or product name
 
 ## Required
 
 - A named type pairing: display serif (Palatino / Iowan / Georgia) + UI sans
-- Palette of paper, ink, one accent, one danger — no rainbow
+- Palette of paper, ink, one accent, one danger — warm light paper, not black
 - Real product chrome: left rail or top bar, main workspace, not a card stack
 - 8px spacing scale; generous padding on tables, forms, and rows (12–16px)
 - Full-stack surfaces: App (frontend), API (backend routes), Data (schema + records)
 - Working controls (forms, buttons, lists) against the data layer
 - Distinctive layout for this product, not a template everyone has seen
-- At least eight named screens with hash routes: Home, Records, Detail, New, People, Activity, Reports, Settings
+- At least eight named screens with hash routes: Home, list, Detail, New, People, Activity, Reports, Settings
 - Seed records and people on first load so the workspace is never an empty table
+- Seed copy taken from the user's prompt, not recycled sample names

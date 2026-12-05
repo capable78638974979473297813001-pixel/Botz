@@ -1,33 +1,242 @@
-"""Prompt-aware product kits so generated apps are not one generic ledger."""
+"""Prompt-derived product identity. No canned habit/studio/inventory kits."""
 
 from __future__ import annotations
 
-from botz.design import TOKENS
+import hashlib
+import re
+from typing import Any
 
-_DEFAULT_PAGES = (
-    "Home",
-    "Records",
-    "Record",
-    "New",
-    "People",
-    "Activity",
-    "Reports",
-    "Settings",
+# Light, warm palettes only. Never dark-brooding, never purple-to-blue SaaS.
+PALETTES: tuple[dict[str, str], ...] = (
+    {
+        "paper": "#FBF6EE",
+        "ink": "#2C241C",
+        "muted": "#7A6F63",
+        "line": "#E7D9C8",
+        "accent": "#D4653A",
+        "danger": "#B33A32",
+        "card": "#FFFBF5",
+    },
+    {
+        "paper": "#F6F3EA",
+        "ink": "#243028",
+        "muted": "#6D7870",
+        "line": "#DDE3D6",
+        "accent": "#3F7A5A",
+        "danger": "#A33B32",
+        "card": "#FFFEF8",
+    },
+    {
+        "paper": "#FBF4E8",
+        "ink": "#2B2218",
+        "muted": "#7A6A54",
+        "line": "#EAD9C0",
+        "accent": "#C9892E",
+        "danger": "#A1442C",
+        "card": "#FFF8EE",
+    },
+    {
+        "paper": "#F3F6F4",
+        "ink": "#1F2A28",
+        "muted": "#66736E",
+        "line": "#D5E0DA",
+        "accent": "#2F6F6A",
+        "danger": "#A13D38",
+        "card": "#FBFEFC",
+    },
+    {
+        "paper": "#F8F1EE",
+        "ink": "#2A221F",
+        "muted": "#7A6A66",
+        "line": "#E8D6CF",
+        "accent": "#C45C48",
+        "danger": "#9A3340",
+        "card": "#FFF8F5",
+    },
+    {
+        "paper": "#F7F4EC",
+        "ink": "#26241C",
+        "muted": "#6F6B5C",
+        "line": "#DDD8C8",
+        "accent": "#6B7A3E",
+        "danger": "#A1442C",
+        "card": "#FFFDF6",
+    },
 )
 
+DISPLAY_FACES: tuple[str, ...] = (
+    'Palatino, "Palatino Linotype", "Iowan Old Style", Georgia, serif',
+    'Georgia, "Iowan Old Style", Palatino, serif',
+    '"Iowan Old Style", Palatino, Georgia, serif',
+    'Palatino, Georgia, "Times New Roman", serif',
+)
 
-def _pages(noun: str, plural: str, list_purpose: str) -> list[dict[str, str]]:
+LAYOUTS: tuple[str, ...] = ("rail", "top", "split")
+
+STOP = frozenset(
+    """
+    a an the for with and or of to in on at by from into over after before
+    about as is are was were be been being this that these those it its it's
+    my our your their two person people quiet real full stack fullstack app
+    apps application system tool tools software platform product workspace
+    make build create want need please something simple modern nice
+    """.split()
+)
+
+EDIT_CUES = (
+    "add ",
+    "change ",
+    "make it",
+    "make the",
+    "rename",
+    "put a",
+    "new page",
+    "darker",
+    "move ",
+    "remove ",
+    "edit ",
+    "apply ",
+)
+
+GIVEN = (
+    "Ira", "Nell", "Remy", "Suki", "Theo", "Willa", "Omar", "Pia",
+    "Jules", "Kei", "Lena", "Moss",
+)
+FAMILY = (
+    "Hart", "Vale", "Quill", "Bram", "Solis", "Pike", "Rowe", "Nash",
+    "Bell", "Cho", "Dunn", "Fern",
+)
+ROLES = ("Owner", "Editor", "Partner", "Lead", "Keeper", "Reviewer")
+
+
+def _digest(text: str) -> str:
+    return hashlib.sha256((text or "").encode("utf-8")).hexdigest()
+
+
+def _pick(seq: tuple, digest: str, offset: int = 0) -> Any:
+    index = int(digest[offset : offset + 8], 16) % len(seq)
+    return seq[index]
+
+
+def _words(text: str) -> list[str]:
+    return [part for part in re.findall(r"[a-zA-Z][a-zA-Z'-]+", text or "") if part]
+
+
+def _content_words(text: str) -> list[str]:
+    return [word.lower() for word in _words(text) if word.lower() not in STOP]
+
+
+def singularize(word: str) -> str:
+    cleaned = (word or "record").lower()
+    if cleaned.endswith("ies") and len(cleaned) > 4:
+        return cleaned[:-3] + "y"
+    if cleaned.endswith(("ses", "xes", "zes", "ches", "shes")):
+        return cleaned[:-2]
+    if cleaned.endswith("s") and not cleaned.endswith("ss") and len(cleaned) > 3:
+        return cleaned[:-1]
+    return cleaned
+
+
+def pluralize(word: str) -> str:
+    cleaned = (word or "record").lower()
+    if cleaned.endswith("s") and not cleaned.endswith("ss"):
+        return cleaned
+    if cleaned.endswith("y") and cleaned[-2:-1] not in "aeiou":
+        return cleaned[:-1] + "ies"
+    if cleaned.endswith(("s", "x", "z", "ch", "sh")):
+        return cleaned + "es"
+    return cleaned + "s"
+
+
+def infer_noun(prompt: str, title: str = "") -> tuple[str, str]:
+    hay = f"{prompt} {title}".strip()
+    lower = hay.lower()
+    match = re.search(
+        r"(booking|session|appointment|habit|streak|inventory|recipe|dish|"
+        r"note|notes|task|ticket|order|shift|plot|scene|episode)",
+        lower,
+    )
+    if match:
+        noun = singularize(match.group(1))
+        return noun, pluralize(noun)
+    match = re.search(
+        r"([a-z][a-z-]+)\s+(tracker|board|ledger|manager|planner|log|"
+        r"catalog|catalogue|register|inbox)",
+        lower,
+    )
+    if match:
+        noun = singularize(match.group(1).replace("-", " ").split()[-1])
+        return noun, pluralize(noun)
+    words = _content_words(hay)
+    if words:
+        noun = singularize(words[0])
+        return noun, pluralize(noun)
+    return "record", "records"
+
+
+def title_from_prompt(prompt: str, fallback: str = "") -> str:
+    words = _words(prompt)
+    keep = [word for word in words if word.lower() not in STOP][:4]
+    if keep:
+        return " ".join(word[:1].upper() + word[1:] for word in keep)[:60]
+    cleaned = (fallback or prompt or "Untitled app").strip()
+    return cleaned[:60] or "Untitled app"
+
+
+def _people(digest: str, noun: str) -> list[dict[str, str]]:
+    people = []
+    for index in range(3):
+        given = GIVEN[(int(digest[index * 2 : index * 2 + 2], 16) + index) % len(GIVEN)]
+        family = FAMILY[(int(digest[index * 2 + 4 : index * 2 + 6], 16) + index) % len(FAMILY)]
+        role = ROLES[(int(digest[8 + index], 16) + index) % len(ROLES)]
+        handle = f"{given.lower()}.{family.lower()}"
+        people.append(
+            {
+                "id": f"p{index + 1}",
+                "name": f"{given} {family}",
+                "role": role,
+                "email": f"{handle}@{pluralize(noun)}.app",
+            }
+        )
+    return people
+
+
+def _seeds(prompt: str, title: str, digest: str, people: list[dict[str, str]]) -> list[dict[str, str]]:
+    hint = (prompt or title or "workspace").strip()
+    phrases = [part.strip(" .") for part in re.split(r"[,.;]+", hint) if len(part.strip()) > 3]
+    fragments = phrases[:4] or [hint[:48] or "Opening note"]
+    statuses = ("on-track", "at-risk", "paused", "on-track")
+    records = []
+    for index in range(8):
+        base = fragments[index % len(fragments)]
+        owner = people[index % len(people)]["name"]
+        spin = ("now", "today", "this week", "held", "shared", "quiet", "open", "follow-up")[index]
+        title_text = f"{base[:42]} · {spin}"
+        records.append(
+            {
+                "id": f"r{index + 1}",
+                "title": title_text[:72],
+                "status": statuses[index % len(statuses)],
+                "owner": owner,
+                "notes": f"{hint[:90]} — {spin}.",
+            }
+        )
+    return records
+
+
+def _pages(noun: str, plural: str, prompt: str) -> list[dict[str, str]]:
     cap_n = noun[:1].upper() + noun[1:]
     cap_p = plural[:1].upper() + plural[1:]
+    gist = (prompt or cap_p).strip()[:72]
     return [
-        {"name": "Home", "purpose": f"Dashboard for {plural}."},
-        {"name": cap_p, "purpose": list_purpose},
-        {"name": cap_n, "purpose": f"Detail and edit one {noun}."},
+        {"name": "Home", "purpose": f"Today on {gist}."},
+        {"name": cap_p, "purpose": f"Search and sort every {noun}."},
+        {"name": cap_n, "purpose": f"Open one {noun} and edit it."},
         {"name": "New", "purpose": f"Create a {noun}."},
-        {"name": "People", "purpose": "Members and roles."},
-        {"name": "Activity", "purpose": "Audit trail of changes."},
-        {"name": "Reports", "purpose": f"Summaries over {plural}."},
-        {"name": "Settings", "purpose": "Workspace name, appearance, danger zone."},
+        {"name": "People", "purpose": "Who can see and change this workspace."},
+        {"name": "Activity", "purpose": "What changed, and when."},
+        {"name": "Reports", "purpose": f"A plain reading of {plural}."},
+        {"name": "Settings", "purpose": "Name, appearance, danger zone."},
     ]
 
 
@@ -68,192 +277,41 @@ def _schema(plural: str) -> str:
     )
 
 
-def _kit(
-    *,
-    kit_id: str,
-    match: tuple[str, ...],
-    noun: str,
-    plural: str,
-    list_purpose: str,
-    accent: str,
-    columns: list[str],
-    stems: tuple[tuple[str, str, str], ...],
-    people: list[dict[str, str]],
-    home_label: str,
-) -> dict:
+def derive_product(prompt: str, title: str = "") -> dict[str, Any]:
+    """Unique identity for this prompt. Deterministic, never a canned kit."""
+    digest = _digest(f"{prompt}\n{title}")
+    noun, plural = infer_noun(prompt, title)
+    palette = dict(_pick(PALETTES, digest, 0))
+    people = _people(digest, noun)
+    resolved_title = (title or "").strip() or title_from_prompt(prompt)
+    summary = (prompt or resolved_title).strip()[:220]
     return {
-        "id": kit_id,
-        "match": match,
+        "id": "derived",
+        "digest": digest[:12],
+        "title": resolved_title,
+        "summary": summary,
         "noun": noun,
         "plural": plural,
         "list_slug": plural,
         "detail_slug": noun,
-        "accent": accent,
-        "columns": columns,
-        "home_label": home_label,
-        "pages": _pages(noun, plural, list_purpose),
+        "layout": _pick(LAYOUTS, digest, 8),
+        "display": _pick(DISPLAY_FACES, digest, 16),
+        "home_label": f"Today in {plural}",
+        "columns": [plural[:1].upper() + plural[1:], "Status", "Owner"],
+        "pages": _pages(noun, plural, prompt),
         "entities": [
-            {"name": noun[:1].upper() + noun[1:], "fields": ["title", "status", "owner", "notes"]},
+            {
+                "name": noun[:1].upper() + noun[1:],
+                "fields": ["title", "status", "owner", "notes"],
+            },
             {"name": "Person", "fields": ["name", "role", "email"]},
         ],
         "routes": _routes(plural, noun),
         "schema": _schema(plural),
-        "stems": stems,
         "people": people,
+        "records": _seeds(prompt, resolved_title, digest, people),
+        **palette,
     }
-
-
-KITS: tuple[dict, ...] = (
-    _kit(
-        kit_id="habits",
-        match=("habit", "streak", "tracker"),
-        noun="habit",
-        plural="habits",
-        list_purpose="Searchable list of habits and streaks.",
-        accent="#2f4a3c",
-        columns=["Habit", "Status", "Owner"],
-        home_label="This week's streaks",
-        stems=(
-            ("Morning stretch", "on-track", "Ada"),
-            ("No screens after nine", "at-risk", "Bo"),
-            ("Walk the block", "on-track", "Ada"),
-            ("Write one paragraph", "paused", "Bo"),
-            ("Water first", "on-track", "Ada"),
-            ("Inbox to zero Friday", "at-risk", "Bo"),
-            ("Weekly recap", "on-track", "Nia"),
-            ("Shared check-in", "on-track", "Ada"),
-        ),
-        people=[
-            {"id": "p1", "name": "Ada Morse", "role": "Owner", "email": "ada@garden"},
-            {"id": "p2", "name": "Bo Ellison", "role": "Partner", "email": "bo@garden"},
-            {"id": "p3", "name": "Nia Park", "role": "Coach", "email": "nia@garden"},
-        ],
-    ),
-    _kit(
-        kit_id="studio",
-        match=("studio", "book", "session", "appointment", "kiln", "room"),
-        noun="booking",
-        plural="bookings",
-        list_purpose="Sessions on the board this week.",
-        accent="#1f5c4d",
-        columns=["Session", "Status", "Room"],
-        home_label="On the board",
-        stems=(
-            ("Morning pottery", "on-track", "Kiln A"),
-            ("Glaze clinic", "at-risk", "North loft"),
-            ("Private throwing", "on-track", "Wheel 3"),
-            ("Firing load", "paused", "Kiln B"),
-            ("Open studio", "on-track", "Yard"),
-            ("Photo day", "at-risk", "Window bay"),
-            ("Member critique", "on-track", "North loft"),
-            ("Clay delivery", "on-track", "Dock"),
-        ),
-        people=[
-            {"id": "p1", "name": "Ivy Chen", "role": "Studio lead", "email": "ivy@yard"},
-            {"id": "p2", "name": "Jules Orth", "role": "Technician", "email": "jules@yard"},
-            {"id": "p3", "name": "Samir Cole", "role": "Front of house", "email": "samir@yard"},
-        ],
-    ),
-    _kit(
-        kit_id="inventory",
-        match=("inventory", "stock", "ledger", "warehouse", "sku"),
-        noun="item",
-        plural="items",
-        list_purpose="Stock on hand, by bin.",
-        accent="#3d4a5c",
-        columns=["Item", "Status", "Bin"],
-        home_label="Bins that need eyes",
-        stems=(
-            ("Oak slats 2.4m", "on-track", "A-12"),
-            ("Brass pulls", "at-risk", "B-03"),
-            ("Linseed oil", "on-track", "C-01"),
-            ("Canvas drop cloths", "paused", "D-08"),
-            ("Spare blades", "on-track", "A-14"),
-            ("Wax bricks", "at-risk", "C-04"),
-            ("Crate labels", "on-track", "Dock"),
-            ("Packing tape", "on-track", "Dock"),
-        ),
-        people=[
-            {"id": "p1", "name": "Ren Alvarez", "role": "Floor lead", "email": "ren@yard"},
-            {"id": "p2", "name": "Pat Okonkwo", "role": "Receiving", "email": "pat@yard"},
-            {"id": "p3", "name": "Chris Bell", "role": "Counts", "email": "chris@yard"},
-        ],
-    ),
-    _kit(
-        kit_id="kitchen",
-        match=("chef", "kitchen", "recipe", "menu", "service", "dish"),
-        noun="dish",
-        plural="dishes",
-        list_purpose="Menu items in service.",
-        accent="#a34a2a",
-        columns=["Dish", "Status", "Station"],
-        home_label="Tonight's board",
-        stems=(
-            ("Celery root velouté", "on-track", "Soup"),
-            ("Dry-aged rib", "at-risk", "Grill"),
-            ("Little gem salad", "on-track", "Garde"),
-            ("Brown butter sole", "paused", "Fish"),
-            ("Bitter chocolate tart", "on-track", "Pastry"),
-            ("House bread", "on-track", "Pastry"),
-            ("Pickled beets", "at-risk", "Garde"),
-            ("Staff meal lentils", "on-track", "Hot"),
-        ),
-        people=[
-            {"id": "p1", "name": "Maren Sol", "role": "Chef", "email": "maren@line"},
-            {"id": "p2", "name": "Theo Nash", "role": "Sous", "email": "theo@line"},
-            {"id": "p3", "name": "Priya Sen", "role": "Pastry", "email": "priya@line"},
-        ],
-    ),
-)
-
-DEFAULT_KIT = _kit(
-    kit_id="records",
-    match=(),
-    noun="record",
-    plural="records",
-    list_purpose="Searchable list of primary records.",
-    accent=str(TOKENS["accent"]),
-    columns=["Title", "Status", "Owner"],
-    home_label="This week",
-    stems=(
-        ("Opening item", "on-track", "Ada"),
-        ("Needs a look", "at-risk", "Bo"),
-        ("Quiet follow-up", "on-track", "Ada"),
-        ("Paused thread", "paused", "Bo"),
-        ("Weekly recap", "on-track", "Nia"),
-        ("Shared check-in", "on-track", "Ada"),
-        ("Archive candidate", "at-risk", "Bo"),
-        ("New intake", "on-track", "Ada"),
-    ),
-    people=[
-        {"id": "p1", "name": "Ada Morse", "role": "Owner", "email": "ada@studio"},
-        {"id": "p2", "name": "Bo Ellison", "role": "Editor", "email": "bo@studio"},
-        {"id": "p3", "name": "Nia Park", "role": "Reviewer", "email": "nia@studio"},
-    ],
-)
-
-EDIT_CUES = (
-    "add ",
-    "change ",
-    "make it",
-    "make the",
-    "rename",
-    "put a",
-    "new page",
-    "darker",
-    "move ",
-    "remove ",
-    "edit ",
-    "apply ",
-)
-
-
-def pick_kit(prompt: str, title: str = "") -> dict:
-    hay = f"{prompt} {title}".lower()
-    for kit in KITS:
-        if any(word in hay for word in kit["match"]):
-            return kit
-    return DEFAULT_KIT
 
 
 def looks_like_spoken_edit(transcript: str) -> bool:
@@ -265,30 +323,14 @@ def generic_pages(pages: list[dict] | None) -> bool:
     names = {str(item.get("name") or "") for item in (pages or []) if isinstance(item, dict)}
     if len(names) < 8:
         return True
-    return names <= set(_DEFAULT_PAGES)
+    return names <= {"Home", "Records", "Record", "New", "People", "Activity", "Reports", "Settings"}
 
 
 def generic_routes(routes: list[dict] | None) -> bool:
     if not routes or len(routes) < 6:
         return True
     paths = " ".join(str(item.get("path") or "") for item in routes if isinstance(item, dict))
-    return "/api/records" in paths and "bookings" not in paths and "habits" not in paths
-
-
-def seed_records(kit: dict, prompt: str, title: str) -> list[dict[str, str]]:
-    hint = (prompt or title or "workspace").strip()[:72]
-    records = []
-    for index, (name, status, owner) in enumerate(kit["stems"], start=1):
-        records.append(
-            {
-                "id": f"r{index}",
-                "title": name,
-                "status": status,
-                "owner": owner,
-                "notes": f"{hint} — {name.lower()}.",
-            }
-        )
-    return records
+    return "/api/records" in paths
 
 
 def specialize(
@@ -299,8 +341,10 @@ def specialize(
     entities: list[dict] | None,
     routes: list[dict] | None,
 ) -> tuple[list[dict], list[dict], list[dict], dict]:
-    kit = pick_kit(prompt, title)
-    next_pages = kit["pages"] if generic_pages(pages) else list(pages or [])
-    next_entities = kit["entities"] if not entities or len(entities) < 2 else list(entities)
-    next_routes = kit["routes"] if generic_routes(routes) else list(routes or [])
-    return next_pages, next_entities, next_routes, kit
+    product = derive_product(prompt, title)
+    next_pages = product["pages"] if generic_pages(pages) else list(pages or [])
+    next_entities = (
+        product["entities"] if not entities or len(entities) < 2 else list(entities)
+    )
+    next_routes = product["routes"] if generic_routes(routes) else list(routes or [])
+    return next_pages, next_entities, next_routes, product

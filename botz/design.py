@@ -1,7 +1,7 @@
 """Hard-coded UI rules bound into every generation.
 
-These are engine skills, not README wishes. Prompts, graph nodes, and the
-fallback preview all load this module.
+These are engine skills, not README wishes. Prompts, graph nodes, the
+product chrome, and the unique composer all load this module.
 """
 
 from __future__ import annotations
@@ -21,6 +21,9 @@ DESIGN_RULES: tuple[str, ...] = (
     "Use paper, ink, one accent, one danger. 8px spacing. Rail plus main workspace.",
     "Preview must expose App, API, and Data — not a no-code widget.",
     "At least eight named screens with hash routes, seed records, search, detail, people, activity, reports, and settings.",
+    "Product chrome is light, warm, and airy — never dark-brooding.",
+    "Each generated app is unique to the prompt. Never reuse a habit, studio, or inventory kit.",
+    "Layout language: prompt-first home, chat beside a live preview canvas, prompt dock for edits.",
 )
 
 FORBIDDEN_UI: tuple[str, ...] = (
@@ -31,18 +34,23 @@ FORBIDDEN_UI: tuple[str, ...] = (
     "emoji feature",
     "lorem ipsum",
     "rounded-2xl",
+    "dark-brooding",
+    "Ada Morse",
+    "Morning pottery",
 )
 
+# Product chrome: light, warm, approachable. Generated apps pick their own
+# paper/ink from the prompt; this is the Botz studio itself.
 TOKENS = {
-    "paper": "#f4efe4",
-    "ink": "#1c1712",
-    "muted": "#6d6458",
-    "line": "#d7cec0",
-    "accent": "#2f4a3c",
-    "danger": "#9a3b28",
-    "card": "#fffaf1",
+    "paper": "#FFF8EE",
+    "ink": "#2A241C",
+    "muted": "#7A7166",
+    "line": "#E6DCCE",
+    "accent": "#E07A4A",
+    "danger": "#B33A32",
+    "card": "#FFFCF7",
     "display": 'Palatino, "Palatino Linotype", "Iowan Old Style", Georgia, serif',
-    "ui": 'ui-sans-serif, system-ui, sans-serif',
+    "ui": 'ui-rounded, ui-sans-serif, "Segoe UI", system-ui, sans-serif',
 }
 
 
