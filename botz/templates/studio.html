@@ -8,4 +8,11 @@
     {% block workspace %}{% endblock %}
   </div>
 </div>
+<div class="palette" id="palette" hidden>
+  <input class="jump" id="jump" type="search" placeholder="Jump to" aria-label="Jump to" autocomplete="off" />
+  <div id="palette-hits"></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="/static/studio.js"></script>
 {% endblock %}

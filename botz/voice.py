@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 from concurrent.futures import ThreadPoolExecutor
 
+from botz.chrome import voice_for
 from botz.design import ui_contract
 from botz.domain import Agent, App, User
 from botz.preview import apply_in_place_change, edit_visible, thread_to_text
@@ -136,6 +137,7 @@ def run_group_talk(
                 "name": agent.name,
                 "role": agent.role,
                 "spoken": content,
+                "voice": voice_for(agent.id),
             }
         )
         task = store.create_task(agent.id, f"Group voice: {cleaned[:80]}")

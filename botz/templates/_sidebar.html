@@ -1,9 +1,10 @@
 <aside class="rail" id="rail">
   <div class="rail-top">
     <a class="wordmark" href="/">Botz</a>
+    <button type="button" class="icon-btn" id="jump-open" title="Jump to" aria-label="Jump to">/</button>
+    <button type="button" class="icon-btn" id="rail-toggle" title="Bots" aria-label="Collapse">«</button>
     <a class="icon-btn" href="/#new-bot" title="New Bot" aria-label="New Bot">+</a>
   </div>
-  <input class="jump" id="jump" type="search" placeholder="Jump to" aria-label="Jump to" />
   <div class="rail-scroll" id="rail-scroll">
     <p class="rail-label">Bots</p>
     {% for bot in roster %}
@@ -11,8 +12,9 @@
       class="row {{ bot.attention }}{% if current_bot == bot.id %} on{% endif %}"
       href="/agents/{{ bot.id }}"
       data-name="{{ bot.name|lower }} {{ bot.role }}"
+      data-agent="{{ bot.id }}"
     >
-      <span class="face {{ bot.face.shape }}{% if bot.attention == 'working' %} working{% endif %}" style="--face: {{ bot.face.color }}"></span>
+      <span class="face {{ bot.face.shape }}{% if bot.attention == 'working' %} working{% endif %}" style="--face: {{ bot.face.color }}" data-agent="{{ bot.id }}"></span>
       <span class="meta">
         <strong>{{ bot.name }}</strong>
         <span>{{ bot.role }}{% if bot.lock_path %} · {{ bot.lock_path }}{% endif %}</span>
@@ -67,30 +69,3 @@
     </div>
   </div>
 </aside>
-<script>
-  (function () {
-    var jump = document.getElementById("jump");
-    if (jump) {
-      jump.addEventListener("input", function () {
-        var q = jump.value.trim().toLowerCase();
-        document.querySelectorAll("#rail-scroll .row").forEach(function (row) {
-          var hay = row.getAttribute("data-name") || "";
-          row.style.display = !q || hay.indexOf(q) !== -1 ? "" : "none";
-        });
-      });
-    }
-    var pref = "system";
-    try { pref = localStorage.getItem("botz-appearance") || "system"; } catch (e) {}
-    document.querySelectorAll("[data-theme-set]").forEach(function (btn) {
-      if (btn.getAttribute("data-theme-set") === pref) btn.classList.add("on");
-      btn.addEventListener("click", function () {
-        var next = btn.getAttribute("data-theme-set");
-        try { localStorage.setItem("botz-appearance", next); } catch (e) {}
-        var dark = next === "dark" || (next === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
-        document.documentElement.dataset.theme = dark ? "dark" : "light";
-        document.querySelectorAll("[data-theme-set]").forEach(function (b) { b.classList.remove("on"); });
-        btn.classList.add("on");
-      });
-    });
-  })();
-</script>

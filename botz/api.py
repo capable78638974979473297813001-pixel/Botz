@@ -23,7 +23,7 @@ from botz.auth import (
 )
 from botz.brand import BRAND_KITS, apply_brand_html, brand_css, kit_by_id, kit_json
 from botz.builder import build_app, edit_app, talk_to_crew
-from botz.chrome import attention_for, face_for
+from botz.chrome import attention_for, face_for, voice_for
 from botz.config import DEFAULT_MODEL, ConfigError
 from botz.domain import (
     AuthError,
@@ -53,7 +53,7 @@ from botz import store
 ROOT = Path(__file__).parent
 templates = Jinja2Templates(directory=str(ROOT / "templates"))
 
-app = FastAPI(title="Botz", version="0.4.0")
+app = FastAPI(title="Botz", version="0.5.0")
 app.mount("/static", StaticFiles(directory=str(ROOT / "static")), name="static")
 
 
@@ -1049,6 +1049,7 @@ def agent_page(request: Request, agent_id: str):
             user,
             agent=agent,
             agent_face=face_for(agent.id),
+            agent_voice=voice_for(agent.id),
             tasks=store.list_tasks(agent.id),
             owned_paths=ROLE_FILES.get(agent.role, ()),
             current_bot=agent.id,

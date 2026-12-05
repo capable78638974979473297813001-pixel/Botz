@@ -1,13 +1,16 @@
 {% extends "studio.html" %}
 {% block title %}{{ agent.name }} · Botz{% endblock %}
 {% block workspace %}
-<header class="chat-head">
-  <span class="face {{ agent_face.shape }} lg" style="--face: {{ agent_face.color }}"></span>
+<header class="chat-head" style="--bot: {{ agent_face.color }}">
+  <span class="face {{ agent_face.shape }} lg" style="--face: {{ agent_face.color }}" data-agent="{{ agent.id }}"></span>
   <div>
     <h1>{{ agent.name }}</h1>
     <div class="sub">{{ agent.role }}</div>
   </div>
   <span class="grow"></span>
+  <nav class="head-actions">
+    <button type="button" class="ghost" id="computer-pin" aria-pressed="true">Details</button>
+  </nav>
 </header>
 <div class="studio-stage">
   <section class="chat">
@@ -19,7 +22,7 @@
         </li>
         {% if task.result %}
         <li>
-          <span class="face sm {{ agent_face.shape }}" style="--face: {{ agent_face.color }}"></span>
+          <span class="face sm {{ agent_face.shape }}" style="--face: {{ agent_face.color }}" data-agent="{{ agent.id }}"></span>
           <div>
             <div class="who-line"><b>{{ agent.name }}</b><em>{{ agent.role }}</em></div>
             <p>{{ task.result }}</p>
@@ -36,15 +39,21 @@
       </ol>
     </div>
     <div class="composer-wrap">
-      <form class="dock" method="post" action="/agents/{{ agent.id }}/tasks">
-        <button type="button" class="mic" aria-hidden="true" tabindex="-1">Talk</button>
-        <textarea name="prompt" rows="2" required aria-label="Message"></textarea>
+      <form class="dock empty" id="dock" method="post" action="/agents/{{ agent.id }}/tasks">
+        <button type="button" class="mic" id="mic" aria-label="Talk" aria-pressed="false">
+          <span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+        </button>
+        <textarea id="prompt" name="prompt" rows="2" required aria-label="Message"></textarea>
         <button class="send" type="submit" aria-label="Send">↑</button>
       </form>
+      <p class="voice-status" id="voice-status"></p>
     </div>
   </section>
   <aside class="computer">
-    <div class="computer-bar"><span>Details</span></div>
+    <div class="computer-bar">
+      <span>Details</span>
+      <button type="button" id="computer-expand">Expand</button>
+    </div>
     <div class="computer-body">
       <p class="muted">{{ agent.role }} · {{ agent.model_id }}</p>
       <pre class="role">{{ agent.instructions }}</pre>
@@ -59,4 +68,18 @@
     </div>
   </aside>
 </div>
+{% endblock %}
+{% block scripts %}
+{{ super() }}
+<script src="/static/voice.js"></script>
+<script>
+  BotzVoice.one({
+    agentId: {{ agent.id | tojson }},
+    mic: document.getElementById("mic"),
+    status: document.getElementById("voice-status"),
+    prompt: document.getElementById("prompt"),
+    dock: document.getElementById("dock"),
+    voice: {{ agent_voice | tojson }}
+  });
+</script>
 {% endblock %}
