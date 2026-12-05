@@ -469,7 +469,8 @@ button:disabled { opacity: 0.55; cursor: default; filter: none; }
 }
 .transcript li.from-user {
   background: var(--white);
-  margin-left: 1.5rem;
+  margin-left: 1.6rem;
+  border-color: var(--peach);
 }
 .transcript p { margin: 0.2rem 0 0; color: var(--ink); font-size: 0.92rem; }
 .preview-col {

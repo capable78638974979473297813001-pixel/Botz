@@ -104,10 +104,23 @@ def _seed_file(path: str, product: dict[str, Any], state: BuildState) -> str:
             indent=2,
         )
     if path.endswith(".css"):
+        paper = product.get("paper") or "#FFF8EE"
+        ink = product.get("ink") or "#2A241C"
+        accent = product.get("accent") or "#E07A4A"
+        muted = product.get("muted") or "#7A7166"
+        line = product.get("line") or "#E8DCCB"
+        card = product.get("card") or "#FFFCF8"
+        display = product.get("display") or "Palatino, Georgia, serif"
         return (
-            f":root{{--paper:{product['paper']};--ink:{product['ink']};"
-            f"--accent:{product['accent']};--danger:{product['danger']};}}"
-            "body{background:var(--paper);color:var(--ink);}"
+            f":root{{--paper:{paper};--ink:{ink};--accent:{accent};"
+            f"--muted:{muted};--line:{line};--card:{card};}}"
+            f"html,body{{margin:0;background:var(--paper);color:var(--ink);"
+            "font:15px/1.5 ui-rounded,Nunito,ui-sans-serif,system-ui,sans-serif;}}"
+            f"h1,h2,h3,.serif{{font-family:{display};font-weight:500;"
+            "letter-spacing:-0.03em;}}"
+            "button,input,select,textarea{font:inherit;}"
+            "button.go,button[type=submit]{background:var(--accent);color:var(--paper);"
+            "border:0;padding:10px 16px;cursor:pointer;}"
         )
     if path.endswith(".html"):
         return fallback_app(
@@ -333,6 +346,7 @@ def compile_app_builder_graph(
                             existing_files=existing,
                             editing=editing,
                             path=path,
+                            product=product,
                         ),
                         "model_id": state["model_id"],
                         "stage": "contribute",

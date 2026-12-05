@@ -48,6 +48,26 @@ def turn_instructions(role: str, name: str, base: str) -> str:
     )
 
 
+def identity_block(product: dict[str, Any] | None) -> str:
+    if not product:
+        return ""
+    people = ", ".join(
+        str(item.get("name") or "") for item in (product.get("people") or [])[:4]
+    )
+    records = ", ".join(
+        str(item.get("title") or "") for item in (product.get("records") or [])[:4]
+    )
+    return (
+        "Product identity (invent from this, never a kit):\n"
+        f"title: {product.get('title')}\n"
+        f"noun/plural: {product.get('noun')}/{product.get('plural')}\n"
+        f"people: {people}\n"
+        f"records: {records}\n"
+        f"paper/ink/accent: {product.get('paper')} {product.get('ink')} {product.get('accent')}\n"
+        f"statuses: {', '.join(product.get('statuses') or [])}\n"
+    )
+
+
 def turn_prompt(
     *,
     user_prompt: str,
@@ -57,13 +77,14 @@ def turn_prompt(
     existing_files: dict[str, str] | None = None,
     editing: bool = False,
     path: str | None = None,
+    product: dict[str, Any] | None = None,
 ) -> str:
     target = path or default_file_for(role)
     files_txt = ""
     if existing_files:
         parts = []
         for file_path, body in existing_files.items():
-            parts.append(f"--- {file_path} ---\n{body[:4000]}")
+            parts.append(f"--- {file_path} ---\n{body[:1200]}")
         files_txt = "Existing workspace:\n" + "\n\n".join(parts)
     edit_line = (
         "IN-PLACE EDIT of a live full-stack app. Keep all pages and features; "
@@ -77,11 +98,9 @@ def turn_prompt(
     builder_line = (
         "RAW HTML ONLY. Complete document starting with <!DOCTYPE html>. "
         "No markdown fences. Multi-page working app (hash routes) unique to THIS prompt. "
-        "At least eight screens: Home, a named list from the prompt, Detail, New, "
-        "People, Activity, Reports, Settings. Seed records invented from the prompt "
-        "(never Ada Morse, never Morning pottery). Search, App/API/Data layers. "
-        "Serif display, warm paper/ink, working forms. Light and friendly. "
-        "Generated UIs must not look generic or AI-made."
+        "At least eight screens named from the identity. Working forms, localStorage, "
+        "search. Warm paper, serif display. Never Ada Morse, never Morning pottery, "
+        "never Inter/Roboto, never a habit/studio/inventory kit."
         if role == "builder" and target.endswith(".html")
         else ""
     )
@@ -93,9 +112,9 @@ def turn_prompt(
     )
     return (
         f"{edit_line}User request:\n{user_prompt}\n\n"
+        f"{identity_block(product)}"
         f"Outline:\n{outline}\n\n"
         f"{files_txt}\n\n"
-        f"Crew thread:\n{thread_to_text(messages)}\n\n"
         f"Produce {target} only. {builder_line} {designer_line}"
     )
 

@@ -13,10 +13,11 @@ from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Field
 
 from botz.auth import (
+    SESSION_COOKIE,
     clear_session_cookie,
     hash_password,
+    read_session_fields,
     set_session_cookie,
-    user_id_from_request,
     validate_credentials,
     verify_password,
 )
@@ -119,13 +120,20 @@ def _http_error(exc: Exception) -> HTTPException:
 
 
 def _optional_user(request: Request) -> User | None:
-    user_id = user_id_from_request(request)
-    if not user_id:
+    fields = read_session_fields(request.cookies.get(SESSION_COOKIE))
+    if not fields:
         return None
     try:
-        return store.get_user(user_id)
+        return store.get_user(fields["id"])
     except NotFoundError:
-        return None
+        email = (fields.get("email") or "").strip()
+        if not email:
+            return None
+        try:
+            plan = get_plan(fields.get("plan") or "starter")
+        except ValueError:
+            plan = get_plan("starter")
+        return store.rehydrate_user(fields["id"], email, plan.id)
 
 
 def _require_user(request: Request) -> User:
@@ -277,7 +285,7 @@ def api_signup(body: SignupIn, response: Response) -> dict:
         user = _signup_user(body.email, body.password, body.plan)
     except (DuplicateUserError, ValueError) as exc:
         raise _http_error(exc) from exc
-    set_session_cookie(response, user.id)
+    set_session_cookie(response, user.id, email=user.email, plan=user.plan)
     return user_public(user)
 
 
@@ -293,7 +301,7 @@ def api_signin(body: SigninIn, response: Response) -> dict:
         raise HTTPException(status_code=401, detail="Invalid email or password.") from exc
     if not verify_password(body.password, user.password_hash):
         raise HTTPException(status_code=401, detail="Invalid email or password.")
-    set_session_cookie(response, user.id)
+    set_session_cookie(response, user.id, email=user.email, plan=user.plan)
     return user_public(user)
 
 
@@ -699,10 +707,10 @@ def signup_form(
             apps = store.list_apps(user.id)
             dest = f"/apps/{apps[0].id}/live" if apps else "/"
         response = RedirectResponse(dest, status_code=303)
-        set_session_cookie(response, user.id)
+        set_session_cookie(response, user.id, email=user.email, plan=user.plan)
         return response
     response = RedirectResponse("/", status_code=303)
-    set_session_cookie(response, user.id)
+    set_session_cookie(response, user.id, email=user.email, plan=user.plan)
     return response
 
 
@@ -743,7 +751,7 @@ def signin_form(email: str = Form(), password: str = Form()):
     if not verify_password(password, user.password_hash):
         return _redirect_error("/signin", AuthError("Invalid email or password."))
     response = RedirectResponse("/", status_code=303)
-    set_session_cookie(response, user.id)
+    set_session_cookie(response, user.id, email=user.email, plan=user.plan)
     return response
 
 

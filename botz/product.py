@@ -201,11 +201,24 @@ def _people(digest: str, noun: str) -> list[dict[str, str]]:
     return people
 
 
+STATUS_PACKS: tuple[tuple[str, str, str], ...] = (
+    ("open", "busy", "done"),
+    ("active", "waiting", "closed"),
+    ("ready", "held", "sent"),
+    ("booked", "waitlist", "done"),
+    ("in", "low", "out"),
+)
+
+
+def _statuses(digest: str) -> tuple[str, str, str]:
+    return _pick(STATUS_PACKS, digest, 24)
+
+
 def _seeds(prompt: str, title: str, digest: str, people: list[dict[str, str]]) -> list[dict[str, str]]:
     hint = (prompt or title or "workspace").strip()
     phrases = [part.strip(" .") for part in re.split(r"[,.;]+", hint) if len(part.strip()) > 3]
     fragments = phrases[:4] or [hint[:48] or "Opening note"]
-    statuses = ("on-track", "at-risk", "paused", "on-track")
+    statuses = _statuses(digest) + (_statuses(digest)[0],)
     records = []
     for index in range(8):
         base = fragments[index % len(fragments)]
@@ -321,6 +334,7 @@ def derive_product(prompt: str, title: str = "") -> dict[str, Any]:
         "schema": _schema(plural),
         "people": people,
         "records": _seeds(prompt, resolved_title, digest, people),
+        "statuses": list(_statuses(digest)),
         **palette,
     }
 

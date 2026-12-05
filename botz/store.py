@@ -251,6 +251,34 @@ def get_user(user_id: str) -> User:
     return _user_from_row(row)
 
 
+def rehydrate_user(user_id: str, email: str, plan: PlanId) -> User:
+    """Recreate a signed-in user after an ephemeral SQLite wipe."""
+    try:
+        return get_user(user_id)
+    except NotFoundError:
+        pass
+    try:
+        return get_user_by_email(email)
+    except NotFoundError:
+        pass
+    user = User(
+        id=user_id,
+        email=email,
+        password_hash="pbkdf2_sha256$1$cmVoeWQ=$cmVoeWQ=",
+        plan=plan,
+        created_at=_now(),
+    )
+    with _connect() as conn:
+        conn.execute(
+            """
+            INSERT INTO users (id, email, password_hash, plan, created_at)
+            VALUES (?, ?, ?, ?, ?)
+            """,
+            (user.id, user.email, user.password_hash, user.plan, user.created_at),
+        )
+    return user
+
+
 def get_user_by_email(email: str) -> User:
     with _connect() as conn:
         row = conn.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()

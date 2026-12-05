@@ -17,6 +17,8 @@ def test_derived_products_are_unique_per_prompt():
     assert habit["records"][0]["title"] != studio["records"][0]["title"]
     assert habit["people"][0]["name"] != "Ada Morse"
     assert studio["people"][0]["name"] != "Ada Morse"
+    assert "on-track" not in habit["statuses"]
+    assert habit["records"][0]["status"] in habit["statuses"]
 
 
 def test_same_prompt_is_stable():

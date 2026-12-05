@@ -61,29 +61,55 @@ def verify_password(password: str, stored: str) -> bool:
     return hmac.compare_digest(digest, expected)
 
 
-def sign_session(user_id: str, secret: str | None = None) -> str:
+def sign_session(
+    user_id: str,
+    secret: str | None = None,
+    *,
+    email: str = "",
+    plan: str = "",
+) -> str:
+    payload = user_id
+    if email:
+        payload = f"{user_id}|{email}|{plan}"
     key = (secret or session_secret()).encode("utf-8")
-    sig = hmac.new(key, user_id.encode("utf-8"), hashlib.sha256).hexdigest()
-    return f"{user_id}.{sig}"
+    sig = hmac.new(key, payload.encode("utf-8"), hashlib.sha256).hexdigest()
+    return f"{payload}.{sig}"
+
+
+def read_session_fields(token: str | None, secret: str | None = None) -> dict[str, str] | None:
+    if not token or "." not in token:
+        return None
+    payload, sig = token.rsplit(".", 1)
+    if not payload or not sig:
+        return None
+    key = (secret or session_secret()).encode("utf-8")
+    expected = hmac.new(key, payload.encode("utf-8"), hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(sig, expected):
+        return None
+    parts = payload.split("|")
+    user_id = parts[0]
+    if not user_id:
+        return None
+    email = parts[1] if len(parts) > 1 else ""
+    plan = parts[2] if len(parts) > 2 else ""
+    return {"id": user_id, "email": email, "plan": plan}
 
 
 def read_session(token: str | None, secret: str | None = None) -> str | None:
-    if not token or "." not in token:
-        return None
-    user_id, sig = token.rsplit(".", 1)
-    if not user_id or not sig:
-        return None
-    key = (secret or session_secret()).encode("utf-8")
-    expected = hmac.new(key, user_id.encode("utf-8"), hashlib.sha256).hexdigest()
-    if not hmac.compare_digest(sig, expected):
-        return None
-    return user_id
+    fields = read_session_fields(token, secret)
+    return fields["id"] if fields else None
 
 
-def set_session_cookie(response: Response, user_id: str) -> None:
+def set_session_cookie(
+    response: Response,
+    user_id: str,
+    *,
+    email: str = "",
+    plan: str = "",
+) -> None:
     response.set_cookie(
         SESSION_COOKIE,
-        sign_session(user_id),
+        sign_session(user_id, email=email, plan=plan),
         httponly=True,
         samesite="lax",
         max_age=SESSION_MAX_AGE,
