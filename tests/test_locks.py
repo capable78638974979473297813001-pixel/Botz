@@ -46,6 +46,34 @@ def test_write_reassigns_when_locked():
     release_path(app.id, "index.html", a.id)
 
 
+def test_write_hold_keeps_lock_and_blocks_the_other_bot():
+    _user, app, a, b = _setup()
+    first = write_file(app.id, a, "index.html", "<html>one</html>", hold=True)
+    assert first.status == "wrote"
+    locks = store.list_file_locks(app.id)
+    assert len(locks) == 1
+    assert locks[0].holder_id == a.id
+    other = write_file(
+        app.id, b, "index.html", "<html>two</html>", wait_seconds=0, hold=True
+    )
+    assert other.status == "reassigned"
+    assert other.writer_id == a.id
+    assert store.get_file(app.id, "index.html").content == "<html>one</html>"
+    assert store.get_file(app.id, "index.html").updated_by == a.id
+
+
+def test_hold_on_different_files_is_allowed():
+    _user, app, a, b = _setup()
+    designer = store.create_agent(
+        _user.id, "Dee", "You design.", DEFAULT_MODEL, role="designer", app_id=app.id
+    )
+    assert write_file(app.id, a, "index.html", "<html></html>", hold=True).status == "wrote"
+    assert write_file(app.id, designer, "styles.css", "body{}", hold=True).status == "wrote"
+    paths = {lock.path: lock.holder_id for lock in store.list_file_locks(app.id)}
+    assert paths["index.html"] == a.id
+    assert paths["styles.css"] == designer.id
+
+
 def test_threaded_claims_only_one_winner():
     _user, app, a, b = _setup()
     winners = []

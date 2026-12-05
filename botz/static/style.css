@@ -534,6 +534,7 @@ button.linkish[type="submit"]:hover { color: var(--ink); opacity: 1; }
   font-size: 0.76rem;
 }
 .lock-list .held { color: var(--ok); }
+.event.rejected, .event.reassigned { color: var(--muted); }
 .preview-col { display: grid; }
 .canvas-frame {
   min-height: 0;

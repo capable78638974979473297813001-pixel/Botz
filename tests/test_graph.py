@@ -1,7 +1,15 @@
+import json
+
 from botz.auth import hash_password
 from botz.config import DEFAULT_MODEL
 from botz.domain import Agent
-from botz.graph import compile_app_builder_graph, compile_task_graph, run_agent_task
+from botz.graph import (
+    CREW_STAGES,
+    compile_app_builder_graph,
+    compile_task_graph,
+    run_agent_task,
+    run_app_edit,
+)
 from botz import store
 from tests.conftest import fake_llm
 
@@ -108,3 +116,63 @@ def test_builder_graph_runs_without_api_key():
     assert len(output["agent_ids"]) == 5
     assert store.count_agents(user.id) == 5
     assert "assembled" in output["stages"]
+    locks = store.list_file_locks(app.id)
+    paths = {lock.path: lock.holder_id for lock in locks}
+    assert set(paths) >= {
+        "spec.json",
+        "schema.sql",
+        "styles.css",
+        "index.html",
+        "review.md",
+    }
+    assert len(set(paths.values())) == len(paths)
+    writes = output.get("writes") or []
+    assert {item["status"] for item in writes} == {"wrote"}
+    spec = json.loads(output["spec_json"])
+    assert spec.get("locks")
+    assert spec.get("coordination")
+
+
+def test_crew_stages_run_architect_with_designer():
+    assert ("architect", "designer") in CREW_STAGES
+    assert CREW_STAGES[0] == ("planner",)
+    assert CREW_STAGES[-1] == ("reviewer",)
+
+
+def test_edit_mentions_schema_reassigns_to_architect():
+    user = store.create_user(
+        "edit-role@example.com", hash_password("password123"), "starter"
+    )
+    app = store.create_app(user.id, "A clinic board.", DEFAULT_MODEL)
+    graph = compile_app_builder_graph(invoke_llm=fake_llm)
+    graph.invoke(
+        {
+            "user_id": user.id,
+            "app_id": app.id,
+            "prompt": app.prompt,
+            "model_id": DEFAULT_MODEL,
+            "plan_id": "starter",
+            "available_roles": [
+                "planner",
+                "architect",
+                "designer",
+                "builder",
+                "reviewer",
+            ],
+        }
+    )
+    output = run_app_edit(
+        user, app.id, "Change schema.sql to add notes TEXT.", invoke_llm=fake_llm
+    )
+    writes = output.get("writes") or []
+    schema_writes = [item for item in writes if item["path"] == "schema.sql"]
+    assert schema_writes
+    assert all(item["owner_role"] == "architect" for item in schema_writes)
+    architect = next(
+        agent for agent in store.list_agents(user.id) if agent.role == "architect"
+    )
+    assert store.get_file(app.id, "schema.sql").updated_by == architect.id
+    holders = {
+        lock.path: lock.holder_id for lock in store.list_file_locks(app.id)
+    }
+    assert holders.get("schema.sql") == architect.id

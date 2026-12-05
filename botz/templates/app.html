@@ -10,6 +10,16 @@
 </header>
 <section class="files-stage">
   <p class="lede">{{ app.prompt }}</p>
+  {% if crew.roster %}
+  <ul class="lock-list">
+    {% for bot in crew.roster %}
+    <li>
+      <span>{{ bot.name }} · {{ bot.role }}</span>
+      <span class="{% if bot.working %}held{% else %}muted{% endif %}">{{ bot.lock_path or "" }}</span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
   {% if locks %}
   <ul class="lock-list">
     {% for lock in locks %}

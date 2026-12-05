@@ -148,3 +148,18 @@ def test_migrates_legacy_agents_table():
     store.create_agent(user.id, "Maya", "You plan.", DEFAULT_MODEL, role="planner")
     names = {agent.name for agent in store.list_agents(user.id)}
     assert names == {"Scout", "Maya"}
+
+
+def test_file_locks_list_and_release_all():
+    user = _user("locks-store@example.com")
+    app = store.create_app(user.id, "A ledger.", DEFAULT_MODEL)
+    agent = store.create_agent(
+        user.id, "Bo", "You build.", DEFAULT_MODEL, role="builder", app_id=app.id
+    )
+    store.claim_file_lock(app.id, "index.html", agent.id)
+    store.claim_file_lock(app.id, "app.js", agent.id)
+    listed = store.list_file_locks(app.id)
+    assert {lock.path for lock in listed} == {"index.html", "app.js"}
+    assert store.list_file_locks_for_user(user.id)
+    assert store.release_all_file_locks(app.id) == 2
+    assert store.list_file_locks(app.id) == []

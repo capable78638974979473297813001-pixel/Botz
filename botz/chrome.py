@@ -38,7 +38,9 @@ def face_for(seed: str) -> dict[str, str]:
     }
 
 
-def attention_for(tasks: Iterable[Any]) -> str:
+def attention_for(tasks: Iterable[Any], *, busy: bool = False) -> str:
+    if busy:
+        return "working"
     statuses = [getattr(item, "status", None) or item.get("status") for item in tasks]
     if any(status == "running" for status in statuses):
         return "working"
