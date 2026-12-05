@@ -69,12 +69,15 @@ def _default_invoke(state: dict[str, Any]) -> str:
     from botz.llm import complete
 
     path = str(state.get("path") or "")
-    tokens = 4096 if path.endswith(".html") else 2048
+    html = path.endswith(".html")
+    tokens = 8192 if html else 2048
+    timeout = 45.0 if html else 25.0
     return complete(
         instructions=state["instructions"],
         prompt=state["task_prompt"],
         model_id=state["model_id"],
         max_tokens=int(state.get("max_tokens") or tokens),
+        timeout=float(state.get("timeout") or timeout),
     )
 
 
