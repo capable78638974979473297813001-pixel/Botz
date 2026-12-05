@@ -22,14 +22,23 @@ def _as_text(content: object) -> str:
     return str(content)
 
 
-def complete(instructions: str, prompt: str, model_id: str) -> str:
+def complete(
+    instructions: str,
+    prompt: str,
+    model_id: str,
+    *,
+    max_tokens: int = 4096,
+    timeout: float = 25,
+) -> str:
     """Call OpenRouter with the agent's role and the task prompt."""
     llm = ChatOpenAI(
         model=model_id,
         api_key=get_api_key(),
         base_url=OPENROUTER_BASE_URL,
         temperature=0.7,
-        max_tokens=8192,
+        max_tokens=max_tokens,
+        timeout=timeout,
+        max_retries=0,
         default_headers={
             "HTTP-Referer": "https://github.com/capable78638974979473297813001-pixel/Botz",
             "X-Title": "Botz",

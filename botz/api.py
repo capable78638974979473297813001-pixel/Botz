@@ -694,11 +694,11 @@ def signup_form(
     if cleaned:
         try:
             app_row = build_app(user, cleaned)
+            dest = f"/apps/{app_row.id}/live"
         except Exception:
-            response = RedirectResponse("/", status_code=303)
-            set_session_cookie(response, user.id)
-            return response
-        response = RedirectResponse(f"/apps/{app_row.id}/live", status_code=303)
+            apps = store.list_apps(user.id)
+            dest = f"/apps/{apps[0].id}/live" if apps else "/"
+        response = RedirectResponse(dest, status_code=303)
         set_session_cookie(response, user.id)
         return response
     response = RedirectResponse("/", status_code=303)
@@ -726,7 +726,7 @@ def start_from_prompt(
     except (ConfigError, Exception):
         apps = store.list_apps(user.id)
         if apps:
-            return RedirectResponse(f"/apps/{apps[0].id}", status_code=303)
+            return RedirectResponse(f"/apps/{apps[0].id}/live", status_code=303)
         return _redirect_error("/", ConfigError("Build failed."))
     return RedirectResponse(f"/apps/{app_row.id}/live", status_code=303)
 
@@ -785,10 +785,9 @@ def create_app_form(
     except ValueError as exc:
         return _redirect_error("/", exc)
     except (ConfigError, Exception):
-        # App row is stored as failed; send the user to it.
         apps = store.list_apps(user.id)
         if apps:
-            return RedirectResponse(f"/apps/{apps[0].id}", status_code=303)
+            return RedirectResponse(f"/apps/{apps[0].id}/live", status_code=303)
         return _redirect_error("/", ConfigError("Build failed."))
     return RedirectResponse(f"/apps/{app_row.id}/live", status_code=303)
 

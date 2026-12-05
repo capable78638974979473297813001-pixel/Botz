@@ -2,20 +2,19 @@
 {% block title %}Task · Botz{% endblock %}
 {% block content %}
 <p class="crumb">
-  <a href="/">Builder</a> /
+  <a href="/">Home</a> /
   <a href="/agents/{{ agent.id }}">{{ agent.name }}</a> /
   task
 </p>
 <section class="card">
-  <h1>Task for {{ agent.name }}</h1>
+  <h1>{{ agent.name }}</h1>
   <p class="pill">{{ agent.model_id }} · {{ task.status }}</p>
   <h2>Prompt</h2>
   <pre class="role">{{ task.prompt }}</pre>
   {% if task.status != "completed" %}
   <form method="post" action="/tasks/{{ task.id }}/run">
-    <button type="submit">Run with LangGraph</button>
+    <button type="submit">Run</button>
   </form>
-  <p class="muted">Runs this task through a one-node LangGraph graph using OpenRouter.</p>
   {% endif %}
   {% if task.result %}
   <h2>Result</h2>

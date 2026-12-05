@@ -20,10 +20,10 @@ from botz.design import DESIGN_RULES, ui_contract
 from botz.domain import Agent, PlanLimitError, User
 from botz.engine import write_file
 from botz.plans import assert_can_create_bot, assert_role_allowed, get_plan, roster_for
-from botz.preview import compose_preview, files_map
+from botz.preview import compose_preview, extract_html, fallback_app, files_map
 from botz.product import derive_product, specialize
 from botz.prompts import planner_instructions, turn_instructions, turn_prompt
-from botz.roles import ROLE_ORDER, default_file_for
+from botz.roles import ROLE_ORDER, ROLE_PRIMARY, default_file_for
 from botz import store
 
 InvokeFn = Callable[[dict[str, Any]], str]
@@ -68,11 +68,59 @@ class BuildState(TypedDict, total=False):
 def _default_invoke(state: dict[str, Any]) -> str:
     from botz.llm import complete
 
+    path = str(state.get("path") or "")
+    tokens = 4096 if path.endswith(".html") else 2048
     return complete(
         instructions=state["instructions"],
         prompt=state["task_prompt"],
         model_id=state["model_id"],
+        max_tokens=int(state.get("max_tokens") or tokens),
     )
+
+
+def _safe_invoke(invoke: InvokeFn, state: dict[str, Any]) -> str:
+    try:
+        return (invoke(state) or "").strip()
+    except Exception:
+        return ""
+
+
+def _seed_file(path: str, product: dict[str, Any], state: BuildState) -> str:
+    title = state.get("title") or product.get("title") or "Untitled"
+    summary = state.get("summary") or product.get("summary") or ""
+    if path.endswith(".sql"):
+        return str(product.get("schema") or "")
+    if path.endswith("api.json"):
+        return json.dumps(product.get("routes") or [], indent=2)
+    if path.endswith(".json"):
+        return json.dumps(
+            {
+                "title": title,
+                "summary": summary,
+                "pages": state.get("pages") or product.get("pages") or [],
+                "entities": state.get("entities") or product.get("entities") or [],
+                "routes": state.get("routes") or product.get("routes") or [],
+            },
+            indent=2,
+        )
+    if path.endswith(".css"):
+        return (
+            f":root{{--paper:{product['paper']};--ink:{product['ink']};"
+            f"--accent:{product['accent']};--danger:{product['danger']};}}"
+            "body{background:var(--paper);color:var(--ink);}"
+        )
+    if path.endswith(".html"):
+        return fallback_app(
+            title=str(title),
+            summary=str(summary),
+            pages=list(state.get("pages") or product.get("pages") or []),
+            prompt=state["prompt"],
+            schema=str(product.get("schema") or ""),
+            routes=list(state.get("routes") or product.get("routes") or []),
+        )
+    if path.endswith(".md"):
+        return str(summary or title)
+    return ""
 
 
 def compile_task_graph(*, invoke_llm: InvokeFn | None = None):
@@ -134,14 +182,16 @@ def compile_app_builder_graph(
 
     def plan(state: BuildState) -> dict[str, Any]:
         roles = state.get("available_roles") or list(ROLE_ORDER)
-        raw = invoke(
+        raw = _safe_invoke(
+            invoke,
             {
                 "instructions": planner_instructions(roles),
                 "task_prompt": state["prompt"],
                 "model_id": state["model_id"],
                 "stage": "plan",
                 "role": "planner",
-            }
+                "max_tokens": 2048,
+            },
         )
         data = _extract_json(raw)
         allowed = set(roles)
@@ -260,28 +310,44 @@ def compile_app_builder_graph(
         messages: list[dict] = list(state.get("messages") or [])
         contributions: list[dict] = []
         writes: list[dict] = []
+        product = derive_product(state["prompt"], str(state.get("title") or ""))
         for agent in agents:
-            content = invoke(
-                {
-                    "instructions": turn_instructions(
-                        agent.role, agent.name, agent.instructions
-                    ),
-                    "task_prompt": turn_prompt(
-                        user_prompt=state["prompt"],
-                        role=agent.role,
-                        messages=messages,
-                        outline=outline,
-                        existing_files=existing,
-                        editing=editing,
-                    ),
-                    "model_id": state["model_id"],
-                    "stage": "contribute",
-                    "role": agent.role,
-                    "agent_name": agent.name,
-                }
-            ).strip()
-            path = default_file_for(agent.role)
+            path = ROLE_PRIMARY.get(agent.role) or default_file_for(agent.role)
+            if editing and agent.role not in {"builder", "designer"}:
+                continue
+            seeded = _seed_file(path, product, state)
+            needs_model = agent.role in {"builder", "designer"} or editing
+            content = ""
+            if needs_model:
+                content = _safe_invoke(
+                    invoke,
+                    {
+                        "instructions": turn_instructions(
+                            agent.role, agent.name, agent.instructions
+                        ),
+                        "task_prompt": turn_prompt(
+                            user_prompt=state["prompt"],
+                            role=agent.role,
+                            messages=messages,
+                            outline=outline,
+                            existing_files=existing,
+                            editing=editing,
+                            path=path,
+                        ),
+                        "model_id": state["model_id"],
+                        "stage": "contribute",
+                        "role": agent.role,
+                        "agent_name": agent.name,
+                        "path": path,
+                    },
+                )
+            if path.endswith(".html"):
+                content = extract_html(content) or content
+            if not content:
+                content = seeded
             result = write_file(state["app_id"], agent, path, content)
+            if result.status == "wrote":
+                existing[path] = content
             writes.append(
                 {
                     "path": result.path,

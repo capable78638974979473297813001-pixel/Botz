@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{{ agent.name }} · Botz{% endblock %}
 {% block content %}
-<p class="crumb"><a href="/">Builder</a> / {{ agent.name }}</p>
+<p class="crumb"><a href="/">Home</a> / {{ agent.name }}</p>
 <section class="grid">
   <div class="card">
     <h1>{{ agent.name }}</h1>
@@ -12,7 +12,7 @@
     <form method="post" action="/agents/{{ agent.id }}/tasks">
       <label>
         Task
-        <textarea name="prompt" required rows="5" placeholder="Write a one-paragraph product pitch for this app."></textarea>
+        <textarea name="prompt" required rows="5" aria-label="Task" placeholder=""></textarea>
       </label>
       <button type="submit">Create task</button>
     </form>

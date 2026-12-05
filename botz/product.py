@@ -224,6 +224,17 @@ def _seeds(prompt: str, title: str, digest: str, people: list[dict[str, str]]) -
     return records
 
 
+def _columns(plural: str, prompt: str) -> list[str]:
+    cap = plural[:1].upper() + plural[1:]
+    mid = "Status"
+    for word in _content_words(prompt):
+        if word in {singularize(plural), plural}:
+            continue
+        mid = word[:1].upper() + word[1:]
+        break
+    return [cap, mid, "Owner"]
+
+
 def _pages(noun: str, plural: str, prompt: str) -> list[dict[str, str]]:
     cap_n = noun[:1].upper() + noun[1:]
     cap_p = plural[:1].upper() + plural[1:]
@@ -297,7 +308,7 @@ def derive_product(prompt: str, title: str = "") -> dict[str, Any]:
         "layout": _pick(LAYOUTS, digest, 8),
         "display": _pick(DISPLAY_FACES, digest, 16),
         "home_label": f"Today in {plural}",
-        "columns": [plural[:1].upper() + plural[1:], "Status", "Owner"],
+        "columns": _columns(plural, prompt),
         "pages": _pages(noun, plural, prompt),
         "entities": [
             {

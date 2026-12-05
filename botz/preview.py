@@ -282,8 +282,19 @@ def compose_preview(
     page_list = _pages(pages, product)
     if candidate and is_deep_app(candidate, page_list):
         html = candidate
-        if css and "</head>" in html and "<style" not in html.lower():
-            html = html.replace("</head>", f"<style>{css}</style></head>", 1)
+        if css:
+            snippet = f"<style id='botz-crew-css'>{css}</style>"
+            if "botz-crew-css" in html:
+                html = re.sub(
+                    r"<style id=['\"]botz-crew-css['\"]>[\s\S]*?</style>",
+                    snippet,
+                    html,
+                    count=1,
+                )
+            elif "</head>" in html:
+                html = html.replace("</head>", snippet + "</head>", 1)
+            else:
+                html = snippet + html
     else:
         html = fallback_app(
             title=title,
