@@ -4,33 +4,39 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{% block title %}Botz{% endblock %}</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap" rel="stylesheet" />
+    <script>
+      (function () {
+        try {
+          var pref = localStorage.getItem("botz-appearance") || "system";
+          var dark = pref === "dark" || (pref === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+          document.documentElement.dataset.theme = dark ? "dark" : "light";
+        } catch (e) {
+          document.documentElement.dataset.theme = "light";
+        }
+      })();
+    </script>
     <link rel="stylesheet" href="/static/style.css" />
   </head>
   <body class="{% block body_class %}{% endblock %}">
     {% block chrome %}
     <header class="top">
-      <a class="brand" href="/">Botz</a>
-      <p class="tag"></p>
+      <a class="wordmark" href="/">Botz</a>
       <nav class="nav">
-        <a href="/pricing">Pricing</a>
+        <a href="/pricing">Plans</a>
         {% if user %}
-        <a href="/">Home</a>
-        <span class="plan-chip">{{ user.plan }}</span>
+        <span>{{ user.plan }}</span>
         <form class="inline" method="post" action="/signout">
           <button class="linkish" type="submit">Sign out</button>
         </form>
         {% else %}
         <a href="/signin">Sign in</a>
-        <a class="btn-nav" href="/signup">Create account</a>
+        <a class="solid" href="/signup">Create account</a>
         {% endif %}
       </nav>
     </header>
     {% endblock %}
     {% if error %}
-    <p class="banner error">{{ error }}</p>
+    <p class="banner" role="alert">{{ error }}</p>
     {% endif %}
     <main>
       {% block content %}{% endblock %}

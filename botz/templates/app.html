@@ -1,18 +1,25 @@
-{% extends "base.html" %}
-{% block title %}{{ app.title or "App" }} · Botz{% endblock %}
-{% block body_class %}files-page{% endblock %}
-{% block chrome %}{% endblock %}
-{% block content %}
-<header class="studio-bar">
-  <a class="brand" href="/">Botz</a>
+{% extends "studio.html" %}
+{% block title %}{{ app.title or "Computer" }} · Botz{% endblock %}
+{% block workspace %}
+<header class="chat-head">
   <h1 class="title">{{ app.title or "Untitled" }}</h1>
-  <nav class="tabs" aria-label="View">
-    <a href="/apps/{{ app.id }}/live">Preview</a>
-    <span class="on">Files</span>
+  <span class="grow"></span>
+  <nav class="head-actions">
+    <a href="/apps/{{ app.id }}/live">Group</a>
   </nav>
 </header>
 <section class="files-stage">
   <p class="lede">{{ app.prompt }}</p>
+  {% if locks %}
+  <ul class="lock-list">
+    {% for lock in locks %}
+    <li>
+      <code>{{ lock.path }}</code>
+      <span class="held">{{ lock.holder_name or lock.holder_id }}</span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
   {% if files %}
   <ul class="file-list">
     {% for file in files %}

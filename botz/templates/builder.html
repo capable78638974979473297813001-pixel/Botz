@@ -1,71 +1,46 @@
-{% extends "base.html" %}
-{% block title %}Home · Botz{% endblock %}
-{% block body_class %}home{% endblock %}
-{% block chrome %}{% endblock %}
-{% block content %}
-<div class="dash">
-  <aside class="side">
-    <a class="brand" href="/">Botz</a>
-    <a href="/">New</a>
-    <a href="/pricing">Plans</a>
-    <p class="recents-label">Projects</p>
-    {% for app in apps[:8] %}
-    <a class="recent" href="/apps/{{ app.id }}/live">{{ app.title or app.prompt[:36] }}</a>
-    {% else %}
-    <span class="recent muted">None yet</span>
-    {% endfor %}
-    <div class="spacer"></div>
-    <a class="upgrade" href="/pricing">
-      <strong>{{ plan.name }}</strong>
-      <span>${{ plan.price_usd }}/mo</span>
-    </a>
-    <div class="account">
-      <span class="avatar">{{ user.email[:1] | upper }}</span>
-      <span>
-        <strong>{{ user.email.split('@')[0] }}</strong>
-        <form class="inline" method="post" action="/signout">
-          <button class="linkish" type="submit">Sign out</button>
-        </form>
-      </span>
-    </div>
-  </aside>
-  <div class="canvas">
-    <section class="hero">
-      <h1>What should we make?</h1>
-      <form class="composer" id="build-form" method="post" action="/apps">
-        <textarea name="prompt" required rows="5" aria-label="Prompt" placeholder=""></textarea>
-        <div class="composer-bar">
-          <span class="muted">Build</span>
-          <select name="model_id" aria-label="Model">
-            {% for model in models %}
-            <option value="{{ model.id }}" {% if model.id == default_model %}selected{% endif %}>
-              {{ model.label }}
-            </option>
+{% extends "studio.html" %}
+{% block title %}Botz{% endblock %}
+{% block workspace %}
+<header class="chat-head">
+  <span class="grow"></span>
+</header>
+<div class="studio-stage solo">
+  <div class="empty">
+    <div class="empty-inner split-forms">
+      <form class="quiet-form" id="new-bot" method="post" action="/agents">
+        <h2>New Bot</h2>
+        <label>
+          Name
+          <input name="name" required maxlength="80" autocomplete="off" />
+        </label>
+        <label>
+          Role
+          <select name="role" aria-label="Role">
+            {% for role in roles %}
+            <option value="{{ role.id }}">{{ role.label }}</option>
             {% endfor %}
           </select>
-          <input type="hidden" name="custom_model_id" value="" />
-          <span class="grow"></span>
-          <button class="send" type="submit" aria-label="Build">→</button>
-        </div>
+        </label>
+        <label>
+          Model
+          <select name="model_id" aria-label="Model">
+            {% for model in models %}
+            <option value="{{ model.id }}" {% if model.id == default_model %}selected{% endif %}>{{ model.label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <button type="submit">Create</button>
       </form>
-      {% if apps %}
-      <div class="projects">
-        <h2>Projects</h2>
-        {% for app in apps %}
-        <a href="/apps/{{ app.id }}/live">
-          <span>{{ app.title or app.prompt[:60] }}</span>
-          <span class="status {{ app.status }}">{{ app.status }}</span>
-        </a>
-        {% endfor %}
-      </div>
-      {% endif %}
-    </section>
+      <form class="quiet-form" id="new-group" method="post" action="/apps">
+        <h2>New group</h2>
+        <label>
+          Shared outcome
+          <textarea name="prompt" required rows="4" aria-label="Shared outcome"></textarea>
+        </label>
+        <input type="hidden" name="model_id" value="{{ default_model }}" />
+        <button type="submit">Create</button>
+      </form>
+    </div>
   </div>
 </div>
-<div class="building" id="building" aria-busy="true"></div>
-<script>
-  document.getElementById("build-form").addEventListener("submit", function () {
-    document.getElementById("building").classList.add("on");
-  });
-</script>
 {% endblock %}

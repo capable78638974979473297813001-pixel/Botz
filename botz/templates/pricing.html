@@ -1,12 +1,12 @@
 {% extends "base.html" %}
-{% block title %}Pricing · Botz{% endblock %}
+{% block title %}Plans · Botz{% endblock %}
 {% block content %}
 <section>
   <h1>Plans</h1>
   <div class="grid pricing">
     {% for plan in plans %}
-    <div class="card plan-card {% if current_plan == plan.id %}current{% endif %} {% if plan.id == 'starter' %}featured{% endif %}">
-      <p class="eyebrow">{{ plan.name }}</p>
+    <div class="card plan-card {% if current_plan == plan.id %}current{% endif %}">
+      <p>{{ plan.name }}</p>
       <p class="price">${{ plan.price_usd }}<span>/mo</span></p>
       <ul class="features">
         {% for feature in plan.features %}
