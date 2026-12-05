@@ -1,0 +1,40 @@
+from botz.config import (
+    DEFAULT_MODEL,
+    MODEL_CATALOG,
+    OPENROUTER_API_KEY_ENV,
+    OPENROUTER_BASE_URL,
+    ConfigError,
+    get_api_key,
+    known_model_ids,
+)
+
+
+def test_default_model_is_cheap_openrouter_id():
+    assert DEFAULT_MODEL == "openai/gpt-4o-mini"
+    assert DEFAULT_MODEL in known_model_ids()
+
+
+def test_catalog_notes_that_stronger_models_cost_more():
+    notes = " ".join(model.notes.lower() for model in MODEL_CATALOG)
+    labels = " ".join(f"{model.label} {model.cost} {model.notes}" for model in MODEL_CATALOG)
+    assert "cost" in notes
+    assert "fable 5.2" in labels.lower() or "fable 5.2" in notes
+
+
+def test_openrouter_base_url_and_env_name():
+    assert OPENROUTER_API_KEY_ENV == "OPENROUTER_API_KEY"
+    assert OPENROUTER_BASE_URL == "https://openrouter.ai/api/v1"
+
+
+def test_get_api_key_missing(monkeypatch):
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    try:
+        get_api_key()
+        raise AssertionError("expected ConfigError")
+    except ConfigError as exc:
+        assert "OPENROUTER_API_KEY" in str(exc)
+
+
+def test_get_api_key_present(monkeypatch):
+    monkeypatch.setenv("OPENROUTER_API_KEY", "test-key")
+    assert get_api_key() == "test-key"

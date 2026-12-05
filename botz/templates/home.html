@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Botz{% endblock %}
+{% block content %}
+<section class="grid">
+  <div class="card">
+    <h1>Create an agent</h1>
+    <p class="muted">Give it a name, describe what it does, and pick a model. Stronger models (Fable 5.2 and similar) cost more.</p>
+    <form method="post" action="/agents">
+      <label>
+        Name
+        <input name="name" required maxlength="80" placeholder="Researcher" />
+      </label>
+      <label>
+        What it does
+        <textarea name="instructions" required rows="5" placeholder="You are a careful researcher. Summarize findings clearly."></textarea>
+      </label>
+      <label>
+        Model
+        <select name="model_id">
+          {% for model in models %}
+          <option value="{{ model.id }}" {% if model.id == default_model %}selected{% endif %}>
+            {{ model.label }} · {{ model.cost }} — {{ model.id }}
+          </option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>
+        Or any OpenRouter model id
+        <input name="custom_model_id" placeholder="openai/gpt-4o-mini" />
+      </label>
+      <button type="submit">Create agent</button>
+    </form>
+  </div>
+  <div class="card">
+    <h1>Agents</h1>
+    {% if agents %}
+    <ul class="list">
+      {% for agent in agents %}
+      <li>
+        <a href="/agents/{{ agent.id }}">{{ agent.name }}</a>
+        <span class="muted">{{ agent.model_id }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="muted">No agents yet.</p>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
