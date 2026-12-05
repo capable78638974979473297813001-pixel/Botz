@@ -29,3 +29,6 @@ def test_render_yaml_asks_dashboard_for_openrouter_key():
     assert "sync: false" in text
     assert "sk-or-" not in text
     assert "generateValue: true" in text
+    assert "PYTHON_VERSION" not in text
+    python_version = (ROOT / ".python-version").read_text().strip()
+    assert python_version == "3.12"

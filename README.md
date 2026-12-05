@@ -46,6 +46,8 @@ The live app does **not** read GitHub Actions secrets. Paste `OPENROUTER_API_KEY
 
 Until that variable is set, the site still boots (`GET /health` is ok) but builds and agent runs fail with a missing-key error.
 
+Free Render web services **spin down** after idle time and **lose local files** on restart. The default SQLite path `data/botz.db` is ephemeral. Accounts and generated apps will not survive a spin-down until a paid disk or Postgres is added. Python is pinned in `.python-version` (not `PYTHON_VERSION=3.12`, which Render rejects).
+
 Blueprint apply (after this file is on the branch Render uses):
 
 [Apply Blueprint](https://dashboard.render.com/blueprint/new?repo=https://github.com/capable78638974979473297813001-pixel/Botz)
