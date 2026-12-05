@@ -1,3 +1,5 @@
+import os
+
 from botz.config import (
     DEFAULT_MODEL,
     MODEL_CATALOG,
@@ -39,6 +41,11 @@ def test_get_api_key_missing(monkeypatch):
 def test_get_api_key_present(monkeypatch):
     monkeypatch.setenv("OPENROUTER_API_KEY", "test-key")
     assert get_api_key() == "test-key"
+
+
+def test_mocked_suite_hides_ci_injected_key():
+    """CI may set secrets.OPENROUTER_API_KEY; autouse fixtures must still hide it."""
+    assert not os.environ.get("OPENROUTER_API_KEY", "").strip()
 
 
 def test_paid_plans_only():
