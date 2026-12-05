@@ -240,6 +240,8 @@ def fallback_app(
         "columns": product["columns"],
         "homeLabel": product["home_label"],
         "layout": product["layout"],
+        "statuses": product.get("statuses") or ["open", "busy", "done"],
+        "mark": product.get("noun") or "workspace",
     }
     payload_json = json.dumps(payload).replace("<", "\\u003c")
     html = SHELL_PATH.read_text(encoding="utf-8")

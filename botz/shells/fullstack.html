@@ -104,7 +104,7 @@
       display: inline-block; font-size: 11px; letter-spacing: 0.08em;
       text-transform: uppercase; border: 1px solid var(--line); padding: 3px 8px;
     }
-    .chip.on-track { color: var(--accent); }
+    .chip.good { color: var(--accent); }
     .chip.at-risk, .chip.paused { color: var(--danger); }
     .timeline { list-style: none; padding: 0; margin: 0; }
     .timeline li { padding: 12px 0; border-bottom: 1px solid var(--line); }
@@ -144,7 +144,7 @@
 <body class="__LAYOUT__">
   <div class="shell">
     <aside>
-      <p class="mark">Live workspace</p>
+      <p class="mark" id="mark">__TITLE__</p>
       <h1 id="brand-title">__TITLE__</h1>
       <p class="lede" id="lede"></p>
       <nav class="rail" id="rail"></nav>
@@ -161,7 +161,7 @@
             <h2 id="page-title">Home</h2>
             <p id="page-purpose"></p>
           </div>
-          <input class="search" id="q" placeholder="Search records" />
+          <input class="search" id="q" placeholder="Search" />
         </div>
         <div id="screen"></div>
       </section>
@@ -189,6 +189,8 @@
     const detailSlug = P.detailSlug || "record";
     const columns = P.columns || ["Title", "Status", "Owner"];
     const homeLabel = P.homeLabel || "This week";
+    const statuses = P.statuses || ["open", "busy", "done"];
+    const primaryStatus = statuses[0] || "open";
     const key = "botz-fs:" + (P.title || "app") + ":" + location.pathname;
     const saved = JSON.parse(localStorage.getItem(key) || "null");
     const state = saved || {
@@ -224,7 +226,7 @@
       const rec = state.records;
       return {
         records: rec.length,
-        onTrack: rec.filter(function (row) { return row.status === "on-track"; }).length,
+        onTrack: rec.filter(function (row) { return row.status === primaryStatus; }).length,
         people: state.people.length
       };
     }
@@ -255,7 +257,8 @@
       const rows = filtered();
       const body = rows.length ? rows.map(function (row) {
         return "<tr class='clickable' data-id='" + esc(row.id) + "'><td>" + esc(row.title) +
-          "</td><td><span class='chip " + esc(row.status) + "'>" + esc(row.status) +
+          "</td><td><span class='chip " + esc(row.status) +
+          (row.status === primaryStatus ? " good" : "") + "'>" + esc(row.status) +
           "</span></td><td>" + esc(row.owner) + "</td></tr>";
       }).join("") : "<tr><td class='empty' colspan='3'>No matching " + esc(plural) + ".</td></tr>";
       return (
@@ -273,7 +276,7 @@
         "<form class='stack' id='edit-rec'>" +
           "<label>Title<input name='title' value='" + esc(row.title) + "' required /></label>" +
           "<label>Status<select name='status'>" +
-            ["on-track","at-risk","paused"].map(function (st) {
+            statuses.map(function (st) {
               return "<option" + (row.status === st ? " selected" : "") + ">" + st + "</option>";
             }).join("") +
           "</select></label>" +
@@ -311,9 +314,9 @@
       const total = Math.max(c.records, 1);
       const pct = Math.round((c.onTrack / total) * 100);
       return (
-        "<p>On-track share</p><div class='bar-wrap'><div class='bar'><i style='width:" + pct + "%'></i></div></div>" +
+        "<p>" + esc(primaryStatus) + "</p><div class='bar-wrap'><div class='bar'><i style='width:" + pct + "%'></i></div></div>" +
         "<p class='empty'>" + c.onTrack + " of " + c.records + " " + esc(plural) +
-        " are on track across " + c.people + " people.</p>"
+        " are " + esc(primaryStatus) + " across " + c.people + " people.</p>"
       );
     }
     function screenSettings() {
@@ -379,7 +382,7 @@
             title: form.title.value.trim(),
             notes: form.notes.value.trim(),
             owner: form.owner.value.trim() || "You",
-            status: "on-track"
+            status: primaryStatus
           });
           log("Created " + form.title.value.trim());
           persist();
@@ -412,6 +415,8 @@
       document.getElementById("page-purpose").textContent = meta.purpose || "";
       document.getElementById("brand-title").textContent = state.workspace || P.title;
       document.getElementById("lede").textContent = P.summary || "";
+      var mark = document.getElementById("mark");
+      if (mark) mark.textContent = P.mark || P.noun || P.title || "";
       document.getElementById("screen").innerHTML = (screens[name] || screenHome)();
       document.querySelectorAll(".rail button").forEach(function (btn) {
         btn.classList.toggle("active", btn.dataset.page === name);
@@ -452,6 +457,8 @@
         });
       });
     });
+    var search = document.getElementById("q");
+    if (search) search.placeholder = "Search " + (P.plural || "records");
     document.getElementById("q").addEventListener("input", function (event) {
       state.query = event.target.value;
       persist();

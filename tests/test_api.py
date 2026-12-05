@@ -284,6 +284,28 @@ def test_share_and_rewind(client, stub_llm):
     assert "sandbox" in csp
 
 
+def test_signed_in_user_survives_empty_database(client, stub_llm):
+    signup(client, plan="starter")
+    from botz import store
+
+    with store._connect() as conn:
+        conn.execute("DELETE FROM users")
+    home = client.get("/")
+    assert home.status_code == 200
+    assert "What should we make?" in home.text
+    built = client.post(
+        "/apps",
+        data={"prompt": "A bakery preorder board.", "model_id": DEFAULT_MODEL},
+        follow_redirects=False,
+    )
+    assert built.status_code == 303
+    assert built.headers["location"].endswith("/live")
+    live = client.get(built.headers["location"])
+    assert live.status_code == 200
+    assert "studio-stage" in live.text
+    assert "bakery preorder board" in live.text.lower()
+
+
 def test_generation_survives_llm_failure(client, monkeypatch):
     def boom(state):
         raise RuntimeError("openrouter down")
