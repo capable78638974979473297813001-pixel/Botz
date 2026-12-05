@@ -49,7 +49,7 @@ def test_live_page_has_group_voice_controls(client, stub_llm):
     assert built.headers["location"].endswith("/live")
     page = client.get(built.headers["location"])
     assert page.status_code == 200
-    assert "Talk to every bot at once" in page.text or "whole crew" in page.text or "Talk (group)" in page.text or 'id="mic"' in page.text
+    assert 'id="mic"' in page.text
     assert 'sandbox="allow-scripts allow-forms' in page.text
     assert "studio-stage" in page.text
     assert "preview-col" in page.text
@@ -59,7 +59,9 @@ def test_live_page_has_group_voice_controls(client, stub_llm):
     assert "/talk" in page.text
     assert "/edits" in page.text
     assert 'mode: "group"' in page.text or "mode: 'group'" in page.text
-    assert "every bot answers" in page.text.lower() or "whole crew" in page.text.lower()
+    lowered = page.text.lower()
+    for phrase in ("group voice", "every bot answers", "whole crew", "talk to the whole crew"):
+        assert phrase not in lowered
 
 
 def test_talk_defaults_to_group_mode(client, stub_llm):

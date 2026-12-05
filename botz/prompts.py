@@ -56,13 +56,14 @@ def turn_prompt(
     outline: str,
     existing_files: dict[str, str] | None = None,
     editing: bool = False,
+    path: str | None = None,
 ) -> str:
-    target = default_file_for(role)
+    target = path or default_file_for(role)
     files_txt = ""
     if existing_files:
         parts = []
-        for path, body in existing_files.items():
-            parts.append(f"--- {path} ---\n{body[:4000]}")
+        for file_path, body in existing_files.items():
+            parts.append(f"--- {file_path} ---\n{body[:4000]}")
         files_txt = "Existing workspace:\n" + "\n\n".join(parts)
     edit_line = (
         "IN-PLACE EDIT of a live full-stack app. Keep all pages and features; "
@@ -74,19 +75,20 @@ def turn_prompt(
         )
     )
     builder_line = (
-        "HTML is a multi-page working app (hash routes) unique to THIS prompt. "
+        "RAW HTML ONLY. Complete document starting with <!DOCTYPE html>. "
+        "No markdown fences. Multi-page working app (hash routes) unique to THIS prompt. "
         "At least eight screens: Home, a named list from the prompt, Detail, New, "
-        "People, Activity, Reports, Settings. Include seed records invented from "
-        "the prompt (never Ada Morse, never Morning pottery), search, App/API/Data "
-        "layers. Serif display, warm paper/ink, rail or top nav + workspace, working "
-        "forms. Light and friendly. Generated UIs must not look generic or AI-made."
-        if role == "builder"
+        "People, Activity, Reports, Settings. Seed records invented from the prompt "
+        "(never Ada Morse, never Morning pottery). Search, App/API/Data layers. "
+        "Serif display, warm paper/ink, working forms. Light and friendly. "
+        "Generated UIs must not look generic or AI-made."
+        if role == "builder" and target.endswith(".html")
         else ""
     )
     designer_line = (
         "Write a complete CSS file: warm paper background, serif display, one accent, "
         "airy spacing, no Inter/Roboto, no dark charcoal theme."
-        if role == "designer"
+        if role == "designer" and target.endswith(".css")
         else ""
     )
     return (

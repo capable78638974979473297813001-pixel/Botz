@@ -1,11 +1,12 @@
 {% extends "base.html" %}
 {% block title %}Botz{% endblock %}
 {% block body_class %}home{% endblock %}
+{% block chrome %}{% endblock %}
 {% block content %}
 <div class="canvas">
   <header class="top" style="display:flex;background:transparent">
     <a class="brand" href="/">Botz</a>
-    <p class="tag">Describe an app. Step inside.</p>
+    <p class="tag"></p>
     <nav class="nav">
       <a href="/pricing">Pricing</a>
       <a href="/signin">Sign in</a>
@@ -13,21 +14,15 @@
     </nav>
   </header>
   <section class="hero">
-    <p class="eyebrow">Paid full-stack crew · OpenRouter</p>
     <h1>What should we make?</h1>
-    <p class="lead">
-      Describe an app. A LangGraph crew writes the backend, frontend, and data.
-      Then you are inside it — type or talk to edit.
-    </p>
     <form class="composer" method="post" action="/start">
-      <textarea name="prompt" required rows="5" placeholder="A quiet two-person habit tracker with streaks and a Sunday recap…"></textarea>
+      <textarea name="prompt" required rows="5" aria-label="Prompt" placeholder=""></textarea>
       <div class="composer-bar">
         <span class="muted">Build</span>
         <span class="grow"></span>
         <button class="send" type="submit" aria-label="Build">→</button>
       </div>
     </form>
-    <p class="quiet-plans">Starter $15 · Pro $45 · Enterprise $200. Create an account on the next step. No free tier.</p>
   </section>
 </div>
 {% endblock %}

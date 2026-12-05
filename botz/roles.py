@@ -21,6 +21,15 @@ ROLE_FILES: dict[str, tuple[str, ...]] = {
     "reviewer": ("review.md",),
 }
 
+# First-pass writes only. Extra ROLE_FILES stay owned, not generated on create.
+ROLE_PRIMARY: dict[str, str] = {
+    "planner": "spec.json",
+    "architect": "schema.sql",
+    "designer": "styles.css",
+    "builder": "index.html",
+    "reviewer": "review.md",
+}
+
 ROLE_WORK: dict[str, str] = {
     "planner": "product spec, entities, screens, and API needs — not code or CSS",
     "architect": "schema, backend routes, and data contracts — not the visual UI",

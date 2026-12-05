@@ -39,8 +39,20 @@ def fake_llm(state: dict) -> str:
     stage = state.get("stage")
     role = state.get("role") or ""
     instructions = state.get("instructions") or ""
+    path = str(state.get("path") or "")
     prompt = _user_prompt(state)
     product = derive_product(prompt)
+    css = (
+        f":root{{--paper:{product['paper']};--ink:{product['ink']};"
+        f"--accent:{product['accent']};--danger:{product['danger']};}}"
+        "body{background:var(--paper);color:var(--ink);}"
+    )
+    html = fallback_app(
+        title=product["title"],
+        summary=product["summary"],
+        pages=product["pages"],
+        prompt=prompt,
+    )
     if stage == "plan" or "Return JSON only" in instructions:
         return json.dumps(
             {
@@ -79,34 +91,33 @@ def fake_llm(state: dict) -> str:
             }
         )
     if stage == "assemble" or "You assemble a Botz preview" in instructions:
-        return fallback_app(
-            title=product["title"],
-            summary=product["summary"],
-            pages=product["pages"],
-            prompt=prompt,
-        )
-    if role == "builder" or "index.html" in instructions:
-        return fallback_app(
-            title=product["title"],
-            summary=product["summary"],
-            pages=product["pages"],
-            prompt=prompt,
-        )
-    if role == "designer" or "styles.css" in instructions:
-        return (
-            f":root{{--paper:{product['paper']};--ink:{product['ink']};"
-            f"--accent:{product['accent']};--danger:{product['danger']};}}"
-            "body{background:var(--paper);color:var(--ink);}"
-        )
-    if role == "architect" or "schema.sql" in instructions:
+        return html
+    if path.endswith(".html") or ((role == "builder" or "index.html" in instructions) and not path):
+        return html
+    if path.endswith(".js"):
+        return "document.addEventListener('hashchange', function () {});"
+    if path.endswith(".css") or ((role == "designer" or "styles.css" in instructions) and not path):
+        return css
+    if path.endswith(".sql") or ((role == "architect" or "schema.sql" in instructions) and not path):
         return product["schema"]
+    if path.endswith(".json") and "api" in path:
+        return json.dumps({"routes": product["routes"]})
+    if path.endswith(".json"):
+        return json.dumps(
+            {
+                "title": product["title"],
+                "summary": product["summary"],
+                "pages": product["pages"],
+                "entities": product["entities"],
+                "routes": product["routes"],
+            }
+        )
+    if path.endswith(".md"):
+        return product["summary"]
     if stage == "voice" or state.get("group"):
         name = state.get("agent_name") or "bot"
         spoken_role = state.get("role") or "crew"
-        return (
-            f"{name} here, speaking as {spoken_role} with the whole crew. "
-            f"I heard you, and I will stay on {spoken_role} work this turn."
-        )
+        return f"{name} ({spoken_role}): {prompt[:80]}"
     name = state.get("agent_name") or state.get("role") or "agent"
     return f"{name} contributed to {prompt[:40]}"
 

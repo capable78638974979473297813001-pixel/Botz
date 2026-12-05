@@ -7,18 +7,18 @@
     <h1>{{ app.title or "Untitled app" }}</h1>
     <p class="pill">{{ app.model_id }} · {{ app.status }}</p>
     <p class="actions">
-      <a class="button-link" href="/apps/{{ app.id }}/live">Open live app</a>
+      <a class="button-link" href="/apps/{{ app.id }}/live">Open</a>
     </p>
     <form method="post" action="/apps/{{ app.id }}/edit">
       <label>
-        Change this app in place
-        <textarea name="prompt" required rows="3" placeholder="Add a weekly recap, or rename the workspace…"></textarea>
+        Edit
+        <textarea name="prompt" required rows="3" aria-label="Edit" placeholder=""></textarea>
       </label>
-      <button type="submit">Apply edit</button>
+      <button type="submit">Apply</button>
     </form>
     <h2>Prompt</h2>
     <pre class="role">{{ app.prompt }}</pre>
-    <h2>Generation progress</h2>
+    <h2>Progress</h2>
     <ol class="pipeline">
       {% for step in pipeline %}
       <li class="{% if step in stages or app.status == 'completed' %}done{% elif app.status == 'failed' %}{% else %}todo{% endif %}">
@@ -27,7 +27,7 @@
       {% endfor %}
     </ol>
     {% if app.status == "running" or app.status == "pending" %}
-    <p class="muted">Building… refresh if this stays on running.</p>
+    <p class="muted">Building…</p>
     {% endif %}
     {% if app.error %}
     <h2>Error</h2>
@@ -49,16 +49,13 @@
       </li>
       {% endfor %}
     </ul>
-    {% else %}
-    <p class="muted">No agents spawned for this app.</p>
     {% endif %}
   </div>
 </section>
 {% if app.preview_html %}
 <section class="card preview-wrap">
-  <h1>Generated preview</h1>
-  <p class="muted">A rendered preview of what the crew produced — not a full IDE.</p>
-  <iframe class="preview" title="Generated app preview" src="/apps/{{ app.id }}/preview" sandbox="allow-scripts allow-forms allow-modals allow-popups" referrerpolicy="no-referrer"></iframe>
+  <h1>Preview</h1>
+  <iframe class="preview" title="Preview" src="/apps/{{ app.id }}/preview" sandbox="allow-scripts allow-forms allow-modals allow-popups" referrerpolicy="no-referrer"></iframe>
 </section>
 {% endif %}
 {% endblock %}

@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{{ app.title or "Live app" }} · Botz</title>
+    <title>{{ app.title or "Preview" }} · Botz</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="/static/style.css" />
@@ -12,74 +12,37 @@
     <header class="studio-bar">
       <a class="brand" href="/">Botz</a>
       <h1 class="title">{{ app.title or "Untitled" }}</h1>
-      <nav class="tabs" aria-label="Project chrome">
+      <nav class="tabs" aria-label="View">
         <span class="on">Preview</span>
-        <a href="/apps/{{ app.id }}">Workshop</a>
+        <a href="/apps/{{ app.id }}">Files</a>
       </nav>
       <span class="grow" style="flex:1"></span>
-      <span class="plan-chip">{{ user.plan }}</span>
       <button type="button" class="ghost" id="share">Share</button>
     </header>
 
     <div class="studio-stage">
       <aside class="chat">
         <div class="chat-log" id="chat-log">
-          <p class="eyebrow">Chat</p>
-          <p class="muted">Group voice · every bot answers together</p>
           <ol class="transcript" id="transcript">
+            <li class="from-user">
+              <p>{{ app.prompt }}</p>
+            </li>
             {% for msg in crew.messages %}
+            {% if msg.role != "user" %}
             <li>
               <span class="badge role-{{ msg.role }}">{{ msg.role }}</span>
-              <span>{{ msg.name }}</span>
-              <p>{{ msg.content[:280] }}</p>
+              <p>{{ msg.content[:220] }}</p>
             </li>
-            {% else %}
-            <li class="muted">The crew is ready. Type a change or press Talk.</li>
+            {% endif %}
             {% endfor %}
           </ol>
-          <h2>Roster</h2>
-          <ul class="roster" id="roster">
-            {% for agent in crew.roster %}
-            <li data-role="{{ agent.role }}">
-              <span class="badge role-{{ agent.role }}">{{ agent.role }}</span>
-              <span>{{ agent.name }}</span>
-              {% if agent.lock_path %}<em class="lock">{{ agent.lock_path }}</em>{% endif %}
-            </li>
-            {% endfor %}
-          </ul>
-          <h2>Locks</h2>
-          <ul class="locks" id="locks">
-            {% if crew.locks %}
-              {% for lock in crew.locks %}
-              <li>{{ lock.path }} · {{ lock.holder_id }}</li>
-              {% endfor %}
-            {% else %}
-              <li class="muted">No paths locked — conflict-free.</li>
-            {% endif %}
-          </ul>
-          <h2>History</h2>
-          <form method="post" action="/api/apps/{{ app.id }}/rewind" id="rewind-form">
-            <select name="version_id" id="version">
-              {% for version in crew.versions %}
-              <option value="{{ version.id }}">{{ version.label }} · {{ version.created_at }}</option>
-              {% endfor %}
-            </select>
-            <button type="submit">Restore</button>
-          </form>
-          <h2>Brand</h2>
-          <div class="kits" id="kits">
-            {% for kit in crew.brands %}
-            <button type="button" class="kit" data-kit="{{ kit.id }}" style="--swatch: {{ kit.accent }}">{{ kit.name }}</button>
-            {% endfor %}
-          </div>
-          <ul class="speakers" id="speakers" aria-label="Who answered this turn"></ul>
         </div>
         <form class="dock" id="dock">
-          <button type="button" class="mic" id="mic" aria-label="Talk to the whole crew">Talk</button>
-          <input id="prompt" name="prompt" autocomplete="off" placeholder="Ask for a change, or press Talk so every bot answers together…" />
+          <button type="button" class="mic" id="mic" aria-label="Talk">Talk</button>
+          <textarea id="prompt" name="prompt" rows="2" aria-label="Prompt" placeholder=""></textarea>
           <button class="send" type="submit" aria-label="Send">→</button>
         </form>
-        <p class="voice-status" id="voice-status">Prompt dock · group voice roundtable.</p>
+        <p class="voice-status" id="voice-status"></p>
       </aside>
       <section class="preview-col">
         <div class="preview-tools">
@@ -89,7 +52,7 @@
           <a href="/apps/{{ app.id }}/preview" target="_blank" rel="noopener">Open</a>
         </div>
         <div class="canvas-frame" id="frame-wrap">
-          <iframe class="live-frame" title="Generated full-stack app" src="/apps/{{ app.id }}/preview" sandbox="allow-scripts allow-forms allow-modals allow-popups" referrerpolicy="no-referrer"></iframe>
+          <iframe class="live-frame" title="Preview" src="/apps/{{ app.id }}/preview" sandbox="allow-scripts allow-forms allow-modals allow-popups" referrerpolicy="no-referrer"></iframe>
         </div>
       </section>
     </div>
@@ -126,8 +89,19 @@
         });
       }
 
+      function addBubble(role, text) {
+        const list = document.getElementById("transcript");
+        const item = document.createElement("li");
+        if (role === "user") item.className = "from-user";
+        item.innerHTML = (role === "user" ? "" : "<span class='badge role-" + role + "'>" + role + "</span>") +
+          "<p></p>";
+        item.querySelector("p").textContent = text;
+        list.appendChild(item);
+        list.parentElement.scrollTop = list.parentElement.scrollHeight;
+      }
+
       async function groupTalk(transcript) {
-        status.textContent = "Crew is answering together…";
+        status.textContent = "Listening…";
         const response = await fetch("/api/apps/" + appId + "/talk", {
           method: "POST",
           headers: { "content-type": "application/json" },
@@ -138,24 +112,17 @@
           status.textContent = body.detail || "Voice failed.";
           return;
         }
-        const names = (body.replies || []).map(function (item) { return item.name; }).join(", ");
-        status.textContent = names
-          ? names + " answered together (" + body.replies.length + ")."
-          : body.replies.length + " bots answered this turn.";
-        const speakers = document.getElementById("speakers");
-        speakers.innerHTML = (body.replies || []).map(function (item) {
-          return "<li class='badge role-" + item.role + "'>" + item.name + "</li>";
-        }).join("");
-        if (body.applied_edit) {
-          status.textContent += " Change applied in the app.";
-          frame.src = frame.src;
-        }
+        (body.replies || []).forEach(function (item) {
+          addBubble(item.role || "crew", (item.content || "").slice(0, 220));
+        });
+        status.textContent = "";
+        if (body.applied_edit) frame.src = frame.src;
         speakPlaylist(body.spoken_playlist || []);
-        await refreshCrew();
       }
 
       async function applyEdit(text) {
-        status.textContent = "Crew is editing in place…";
+        addBubble("user", text);
+        status.textContent = "Updating…";
         const response = await fetch("/api/apps/" + appId + "/edits", {
           method: "POST",
           headers: { "content-type": "application/json" },
@@ -166,17 +133,23 @@
           status.textContent = body.detail || "Edit failed.";
           return;
         }
-        status.textContent = "App updated in place.";
+        status.textContent = "";
         frame.src = frame.src;
-        await refreshCrew();
       }
 
       document.getElementById("dock").addEventListener("submit", async function (event) {
         event.preventDefault();
         const text = prompt.value.trim();
         if (!text) return;
-        await applyEdit(text);
         prompt.value = "";
+        await applyEdit(text);
+      });
+
+      prompt.addEventListener("keydown", function (event) {
+        if (event.key === "Enter" && !event.shiftKey) {
+          event.preventDefault();
+          document.getElementById("dock").requestSubmit();
+        }
       });
 
       const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -190,69 +163,24 @@
           prompt.value = text;
           groupTalk(text);
         };
-        rec.onerror = function () { status.textContent = "Mic error. Type instead."; };
+        rec.onerror = function () { status.textContent = "Type instead."; };
         mic.addEventListener("click", function () {
-          status.textContent = "Listening to you — the whole crew will answer.";
+          status.textContent = "Listening…";
           rec.start();
         });
       } else {
         mic.addEventListener("click", function () {
-          status.textContent = "This browser has no speech recognition. Type to the crew.";
+          status.textContent = "Type instead.";
         });
       }
-
-      document.getElementById("rewind-form").addEventListener("submit", async function (event) {
-        event.preventDefault();
-        const versionId = document.getElementById("version").value;
-        if (!versionId) return;
-        await fetch("/api/apps/" + appId + "/rewind", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ version_id: versionId })
-        });
-        frame.src = frame.src;
-        await refreshCrew();
-      });
 
       document.getElementById("share").addEventListener("click", async function () {
         const response = await fetch("/api/apps/" + appId + "/share", { method: "POST" });
         const body = await response.json();
         const url = location.origin + body.share_url;
         await navigator.clipboard.writeText(url);
-        status.textContent = "Share link copied: " + url;
+        status.textContent = "Copied.";
       });
-
-      document.querySelectorAll(".kit").forEach(function (btn) {
-        btn.addEventListener("click", async function () {
-          await fetch("/api/apps/" + appId + "/brand", {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({ kit: btn.dataset.kit })
-          });
-          frame.src = frame.src;
-        });
-      });
-
-      async function refreshCrew() {
-        const response = await fetch("/api/apps/" + appId + "/crew");
-        if (!response.ok) return;
-        const crew = await response.json();
-        const roster = document.getElementById("roster");
-        roster.innerHTML = (crew.roster || []).map(function (agent) {
-          return "<li data-role='" + agent.role + "'><span class='badge role-" + agent.role + "'>" +
-            agent.role + "</span> <span>" + agent.name + "</span>" +
-            (agent.lock_path ? "<em class='lock'>" + agent.lock_path + "</em>" : "") + "</li>";
-        }).join("");
-        const locks = document.getElementById("locks");
-        locks.innerHTML = (crew.locks && crew.locks.length)
-          ? crew.locks.map(function (lock) { return "<li>" + lock.path + " · " + lock.holder_id + "</li>"; }).join("")
-          : "<li class='muted'>No paths locked — conflict-free.</li>";
-        const transcript = document.getElementById("transcript");
-        transcript.innerHTML = (crew.messages || []).map(function (msg) {
-          return "<li><span class='badge role-" + msg.role + "'>" + msg.role +
-            "</span> <span>" + msg.name + "</span><p>" + (msg.content || "").slice(0, 280) + "</p></li>";
-        }).join("");
-      }
     </script>
   </body>
 </html>

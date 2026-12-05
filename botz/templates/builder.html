@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Home · Botz{% endblock %}
 {% block body_class %}home{% endblock %}
+{% block chrome %}{% endblock %}
 {% block content %}
 <div class="dash">
   <aside class="side">
@@ -11,12 +12,12 @@
     {% for app in apps[:8] %}
     <a class="recent" href="/apps/{{ app.id }}/live">{{ app.title or app.prompt[:36] }}</a>
     {% else %}
-    <span class="recent muted">No apps yet</span>
+    <span class="recent muted">None yet</span>
     {% endfor %}
     <div class="spacer"></div>
     <a class="upgrade" href="/pricing">
-      <strong>{{ plan.name }} · ${{ plan.price_usd }}/mo</strong>
-      <span>Account and plan. Paid only.</span>
+      <strong>{{ plan.name }}</strong>
+      <span>${{ plan.price_usd }}/mo</span>
     </a>
     <div class="account">
       <span class="avatar">{{ user.email[:1] | upper }}</span>
@@ -30,14 +31,9 @@
   </aside>
   <div class="canvas">
     <section class="hero">
-      <p class="eyebrow">Ready to build</p>
       <h1>What should we make?</h1>
-      <p class="lead">
-        First prompt generates a unique full-stack product. You land inside it.
-        Talk to the whole crew — not one bot at a time.
-      </p>
       <form class="composer" id="build-form" method="post" action="/apps">
-        <textarea name="prompt" required rows="5" placeholder="A quiet two-person habit tracker with streaks and a Sunday recap…"></textarea>
+        <textarea name="prompt" required rows="5" aria-label="Prompt" placeholder=""></textarea>
         <div class="composer-bar">
           <span class="muted">Build</span>
           <select name="model_id" aria-label="Model">
@@ -54,7 +50,7 @@
       </form>
       {% if apps %}
       <div class="projects">
-        <h2>My projects</h2>
+        <h2>Projects</h2>
         {% for app in apps %}
         <a href="/apps/{{ app.id }}/live">
           <span>{{ app.title or app.prompt[:60] }}</span>
@@ -68,9 +64,7 @@
 </div>
 <div class="building" id="building">
   <div>
-    <p class="eyebrow">Crew at work</p>
-    <h2>Writing a unique app…</h2>
-    <p class="muted">Planner, architect, designer, builder, reviewer — exclusive file locks, OpenRouter.</p>
+    <h2>Building…</h2>
   </div>
 </div>
 <script>

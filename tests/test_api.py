@@ -134,14 +134,18 @@ def test_create_app_with_injected_llm(client, stub_llm):
     assert "Ada Morse" not in (body["preview_html"] or "")
 
 
-def test_build_without_api_key_returns_503(client):
+def test_build_without_api_key_still_returns_unique_app(client):
     signup(client, plan="starter")
     ran = client.post(
         "/api/apps",
         json={"prompt": "A notes app for chefs."},
     )
-    assert ran.status_code == 503
-    assert "OPENROUTER_API_KEY" in ran.json()["detail"]
+    assert ran.status_code == 201, ran.text
+    body = ran.json()
+    assert body["status"] == "completed"
+    expected = derive_product("A notes app for chefs.")
+    assert expected["title"] in (body["preview_html"] or "")
+    assert "Ada Morse" not in (body["preview_html"] or "")
 
 
 def test_monthly_build_limit(client, stub_llm, monkeypatch):
@@ -155,11 +159,19 @@ def test_monthly_build_limit(client, stub_llm, monkeypatch):
 def test_home_html_logged_out(client):
     response = client.get("/")
     assert response.status_code == 200
-    assert "Describe an app" in response.text
     assert "Create account" in response.text
     assert "What should we make?" in response.text
     assert "composer" in response.text
     assert "Free" not in response.text
+    lowered = response.text.lower()
+    for phrase in (
+        "langgraph",
+        "openrouter",
+        "paid full-stack",
+        "no free tier",
+        "describe an app",
+    ):
+        assert phrase not in lowered
 
 
 def test_pricing_html_has_no_free_tier(client):
@@ -197,7 +209,11 @@ def test_html_signup_picks_plan_and_builds(client, stub_llm):
     assert app_page.status_code == 200
     expected = derive_product("A quiet habit tracker.")
     assert expected["title"] in app_page.text
-    assert "Group voice" in app_page.text
+    assert 'id="mic"' in app_page.text
+    assert 'id="dock"' in app_page.text
+    lowered = app_page.text.lower()
+    for phrase in ("group voice", "every bot answers", "whole crew", "prompt dock"):
+        assert phrase not in lowered
 
 
 def test_signup_html_requires_plan_field(client):
@@ -266,6 +282,32 @@ def test_share_and_rewind(client, stub_llm):
     assert "<html" in preview.text.lower()
     csp = preview.headers.get("content-security-policy", "")
     assert "sandbox" in csp
+
+
+def test_generation_survives_llm_failure(client, monkeypatch):
+    def boom(state):
+        raise RuntimeError("openrouter down")
+
+    monkeypatch.setattr("botz.graph._default_invoke", boom)
+    signup(client, plan="starter")
+    created = client.post(
+        "/api/apps",
+        json={"prompt": "A bakery preorder board."},
+    )
+    assert created.status_code == 201, created.text
+    body = created.json()
+    assert body["status"] == "completed"
+    expected = derive_product("A bakery preorder board.")
+    html = body["preview_html"] or ""
+    assert expected["title"] in html
+    assert "location.hash" in html
+    live = client.get(f"/apps/{body['id']}/live")
+    assert live.status_code == 200
+    assert "studio-stage" in live.text
+    assert "preview-col" in live.text
+    assert 'id="dock"' in live.text
+    assert 'id="mic"' in live.text
+    assert "canvas-frame" in live.text
 
 
 def test_compile_task_graph_importable_without_key():

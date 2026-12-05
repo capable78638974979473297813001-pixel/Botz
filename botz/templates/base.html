@@ -10,9 +10,10 @@
     <link rel="stylesheet" href="/static/style.css" />
   </head>
   <body class="{% block body_class %}{% endblock %}">
+    {% block chrome %}
     <header class="top">
       <a class="brand" href="/">Botz</a>
-      <p class="tag">{% block tag %}Describe an app. Step inside.{% endblock %}</p>
+      <p class="tag"></p>
       <nav class="nav">
         <a href="/pricing">Pricing</a>
         {% if user %}
@@ -27,6 +28,7 @@
         {% endif %}
       </nav>
     </header>
+    {% endblock %}
     {% if error %}
     <p class="banner error">{{ error }}</p>
     {% endif %}
