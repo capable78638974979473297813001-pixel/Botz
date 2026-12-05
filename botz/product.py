@@ -183,12 +183,19 @@ def title_from_prompt(prompt: str, fallback: str = "") -> str:
     return cleaned[:60] or "Untitled app"
 
 
-def _people(digest: str, noun: str) -> list[dict[str, str]]:
+def _people(digest: str, noun: str, prompt: str = "") -> list[dict[str, str]]:
     people = []
+    domain = (noun[:1].upper() + noun[1:]) if noun else "Owner"
+    words = _content_words(prompt) or [noun]
     for index in range(3):
         given = GIVEN[(int(digest[index * 2 : index * 2 + 2], 16) + index) % len(GIVEN)]
         family = FAMILY[(int(digest[index * 2 + 4 : index * 2 + 6], 16) + index) % len(FAMILY)]
         role = ROLES[(int(digest[8 + index], 16) + index) % len(ROLES)]
+        if index == 0:
+            role = domain
+        elif index == 1 and words:
+            bit = words[min(1, len(words) - 1)]
+            role = bit[:1].upper() + bit[1:]
         handle = f"{given.lower()}.{family.lower()}"
         people.append(
             {
@@ -308,7 +315,7 @@ def derive_product(prompt: str, title: str = "") -> dict[str, Any]:
     digest = _digest(f"{prompt}\n{title}")
     noun, plural = infer_noun(prompt, title)
     palette = dict(_pick(PALETTES, digest, 0))
-    people = _people(digest, noun)
+    people = _people(digest, noun, prompt)
     resolved_title = (title or "").strip() or title_from_prompt(prompt)
     summary = (prompt or resolved_title).strip()[:220]
     return {
