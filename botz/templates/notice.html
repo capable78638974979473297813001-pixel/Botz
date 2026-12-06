@@ -1,0 +1,12 @@
+{% extends "app.html" %}
+{% block title %}{{ item.title }} · Notices · Botz{% endblock %}
+{% block main %}
+<div class="page">
+  <header class="page-head">
+    <h1>{{ item.title }}</h1>
+    <p class="lede">{{ item.created_at|whenlong }}</p>
+  </header>
+  <p class="prose-p">{{ item.body }}</p>
+  <p class="muted"><a href="/notices">All notices</a></p>
+</div>
+{% endblock %}

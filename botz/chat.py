@@ -85,6 +85,8 @@ def talk(
     if not reply_text:
         reply_text = "I didn't catch that."
     bot_msg = store.add_message(convo.id, "assistant", reply_text, via=spoken)  # type: ignore[arg-type]
+    used = store.count_user_messages_this_month(user.id)
+    store.maybe_usage_notice(user.id, used, plan.max_monthly_builds)
     return {
         "conversation": store.get_conversation(convo.id),
         "user": user_msg,

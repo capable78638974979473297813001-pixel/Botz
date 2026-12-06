@@ -7,19 +7,22 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Syne:wght@500;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,500&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="/static/style.css?v=0.7.1" />
+    <link rel="stylesheet" href="/static/style.css?v=0.8.1" />
   </head>
-  <body class="{% block body_class %}{% endblock %}">
+  <body
+    class="{% block body_class %}{% endblock %}"
+    data-speak="{% if settings is defined and settings.speak_replies %}1{% else %}0{% endif %}"
+  >
     {% block chrome %}
     <header class="mast">
       <a class="wordmark" href="/">Botz</a>
       <nav>
-        <a href="/pricing">Plans</a>
+        <a href="/plans">Plans</a>
         {% if user %}
-        <span class="plan-chip">{{ user.plan }}</span>
+        <a href="/account">{{ user.email }}</a>
         <form class="inline" method="post" action="/signout">
           <button class="ghost" type="submit">Sign out</button>
         </form>
@@ -32,6 +35,9 @@
     {% endblock %}
     {% if error %}
     <p class="banner" role="alert">{{ error }}</p>
+    {% endif %}
+    {% if notice %}
+    <p class="banner ok" role="status">{{ notice }}</p>
     {% endif %}
     {% block content %}{% endblock %}
     {% block scripts %}{% endblock %}

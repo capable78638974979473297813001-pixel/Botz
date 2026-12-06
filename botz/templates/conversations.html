@@ -1,0 +1,65 @@
+{% extends "app.html" %}
+{% block title %}{% if archived %}Archive{% else %}Conversations{% endif %} · Botz{% endblock %}
+{% block main %}
+<div class="page">
+  <header class="page-head">
+    <h1>{% if archived %}Archive{% else %}Conversations{% endif %}</h1>
+    <p class="lede">
+      {{ rows|length }} thread{% if rows|length != 1 %}s{% endif %}.
+      {% if not archived %}
+      <form class="inline" method="post" action="/conversations/new"><button class="text-btn" type="submit">New</button></form>
+      · <a href="/archive">Archive</a> · <a href="/search">Search</a>
+      {% else %}
+      <a href="/conversations">Open threads</a>
+      {% endif %}
+    </p>
+  </header>
+  <table class="ledger">
+    <thead>
+      <tr>
+        <th>Title</th>
+        <th>Updated</th>
+        <th>Model</th>
+        <th>Lines</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td>
+          <a href="/?c={{ row.id }}">{{ row.title or "Untitled" }}</a>
+          {% if not archived %}
+          <form class="inline rename" method="post" action="/conversations/{{ row.id }}/rename">
+            <label class="sr">Title<input name="title" type="text" value="{{ row.title }}" /></label>
+            <button class="text-btn" type="submit">Rename</button>
+          </form>
+          {% endif %}
+        </td>
+        <td>{{ row.updated_at|whenlong }}</td>
+        <td>{{ row.model_id }}</td>
+        <td>{{ row.messages }}</td>
+        <td class="row-actions">
+          {% if archived %}
+          <form method="post" action="/conversations/{{ row.id }}/restore">
+            <button class="text-btn" type="submit">Restore</button>
+          </form>
+          {% else %}
+          <form method="post" action="/conversations/{{ row.id }}/archive">
+            <button class="text-btn" type="submit">Archive</button>
+          </form>
+          {% endif %}
+          <form method="post" action="/conversations/{{ row.id }}/delete">
+            <button class="text-btn" type="submit">Delete</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr>
+        <td colspan="5">{% if archived %}Nothing archived.{% else %}No threads yet.{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

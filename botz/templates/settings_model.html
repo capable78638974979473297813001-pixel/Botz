@@ -1,0 +1,26 @@
+{% extends "app.html" %}
+{% block title %}Default model · Settings · Botz{% endblock %}
+{% block main %}
+<div class="page narrow">
+  <header class="page-head">
+    <h1>Default model</h1>
+    <p class="lede">Used when a new thread is opened. A thread can still pick another model.</p>
+  </header>
+  <section class="panel wide">
+    <form method="post" action="/settings/model">
+      <label>
+        Model
+        <select name="default_model">
+          {% for model in models %}
+          <option value="{{ model.id }}" {% if (settings.default_model or "openai/gpt-4o-mini") == model.id %}selected{% endif %}>
+            {{ model.label }} · {{ model.id }}
+          </option>
+          {% endfor %}
+        </select>
+      </label>
+      <button type="submit">Save</button>
+    </form>
+    <p class="muted"><a href="/models">Catalog</a> · <a href="/models/custom">Custom id</a> · <a href="/settings">Settings</a></p>
+  </section>
+</div>
+{% endblock %}

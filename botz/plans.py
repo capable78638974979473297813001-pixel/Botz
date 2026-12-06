@@ -64,7 +64,7 @@ def get_plan(plan_id: str) -> Plan:
 
 def models_for_plan(plan: Plan) -> list[dict]:
     if plan.allowed_models is None:
-        return [
+        catalog = [
             {
                 "id": model.id,
                 "label": model.label,
@@ -73,17 +73,40 @@ def models_for_plan(plan: Plan) -> list[dict]:
             }
             for model in MODEL_CATALOG
         ]
-    allowed = set(plan.allowed_models)
-    return [
-        {
-            "id": model.id,
-            "label": model.label,
-            "cost": model.cost,
-            "notes": model.notes,
-        }
-        for model in MODEL_CATALOG
-        if model.id in allowed
-    ]
+    else:
+        allowed = set(plan.allowed_models)
+        catalog = [
+            {
+                "id": model.id,
+                "label": model.label,
+                "cost": model.cost,
+                "notes": model.notes,
+            }
+            for model in MODEL_CATALOG
+            if model.id in allowed
+        ]
+    return catalog
+
+
+def models_for_user(user: User) -> list[dict]:
+    from botz import store
+
+    plan = get_plan(user.plan)
+    catalog = models_for_plan(plan)
+    seen = {item["id"] for item in catalog}
+    for custom in store.list_custom_models(user.id):
+        if custom.model_id in seen:
+            continue
+        catalog.append(
+            {
+                "id": custom.model_id,
+                "label": custom.label or custom.model_id,
+                "cost": "custom",
+                "notes": "Added on this account.",
+            }
+        )
+        seen.add(custom.model_id)
+    return catalog
 
 
 def can_choose_any_model(plan: Plan) -> bool:
@@ -133,5 +156,7 @@ def user_public(user: User) -> dict:
         "email": user.email,
         "plan": user.plan,
         "created_at": user.created_at,
+        "display_name": user.display_name,
+        "default_model": user.default_model,
         "plan_details": plan_payload(plan),
     }

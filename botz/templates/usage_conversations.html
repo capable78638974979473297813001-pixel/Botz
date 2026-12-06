@@ -1,0 +1,28 @@
+{% extends "app.html" %}
+{% block title %}Usage by thread · Botz{% endblock %}
+{% block main %}
+<div class="page">
+  <header class="page-head">
+    <h1>Usage by thread</h1>
+    <p class="lede"><a href="/usage">Usage</a> · <a href="/usage/models">By model</a></p>
+  </header>
+  <table class="ledger">
+    <thead>
+      <tr><th>Thread</th><th>Month</th><th>All</th><th>Model</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td><a href="/?c={{ row.id }}">{{ row.title or "Untitled" }}</a></td>
+        <td>{{ row.month }}</td>
+        <td>{{ row.all }}</td>
+        <td>{{ row.model_id }}</td>
+        <td>{% if row.archived %}archived{% endif %}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5">No threads.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

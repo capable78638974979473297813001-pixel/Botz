@@ -1,0 +1,31 @@
+{% extends "app.html" %}
+{% block title %}Models · Botz{% endblock %}
+{% block main %}
+<div class="page">
+  <header class="page-head">
+    <h1>Models</h1>
+    <p class="lede">Catalog on this account. Stronger models cost more. <a href="/models/custom">Add an id</a>.</p>
+  </header>
+  <table class="ledger">
+    <thead>
+      <tr>
+        <th>Label</th>
+        <th>Id</th>
+        <th>Cost</th>
+        <th>Notes</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for model in models %}
+      <tr>
+        <td>{{ model.label }}</td>
+        <td>{{ model.id }}</td>
+        <td>{{ model.cost }}</td>
+        <td>{{ model.notes }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <p class="muted"><a href="/settings/model">Default model</a> · <a href="/help/models">Help</a></p>
+</div>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends "public.html" %}
+{% block title %}Forgot password · Botz{% endblock %}
+{% block main %}
+<div class="page narrow">
+  <header class="page-head">
+    <h1>Forgot password</h1>
+    <p class="lede">Mail is not sent in v1. If the account is here, a reset page is shown after you submit.</p>
+  </header>
+  <section class="panel wide">
+    <form method="post" action="/forgot">
+      <label>
+        Email
+        <input name="email" type="email" required autocomplete="email" value="{{ emailed or '' }}" />
+      </label>
+      <button type="submit">Look up account</button>
+    </form>
+    {% if reset_url %}
+    <p class="reset-link">Reset page: <a href="{{ reset_url }}">{{ reset_url }}</a></p>
+    {% endif %}
+    <p class="muted"><a href="/signin">Sign in</a> · <a href="/signup">Create account</a></p>
+  </section>
+</div>
+{% endblock %}

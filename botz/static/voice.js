@@ -88,8 +88,7 @@
       listening = on;
       mic.classList.toggle("on", on);
       mic.setAttribute("aria-pressed", on ? "true" : "false");
-      var rail = document.getElementById("rail");
-      if (rail) rail.classList.toggle("listening", on);
+      document.body.classList.toggle("listening", on);
     }
 
     rec.onstart = function () {

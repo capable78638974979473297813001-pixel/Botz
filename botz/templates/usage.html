@@ -1,0 +1,64 @@
+{% extends "app.html" %}
+{% block title %}Usage · Botz{% endblock %}
+{% block main %}
+<div class="page">
+  <header class="page-head">
+    <h1>Usage</h1>
+    <p class="lede">User messages this calendar month, UTC.</p>
+  </header>
+  <div class="stat-row">
+    <div>
+      <p class="stat">{{ usage.messages_this_month }}</p>
+      <p class="muted">This month{% if usage.max_monthly_messages %} / {{ usage.max_monthly_messages }}{% endif %}</p>
+    </div>
+    <div>
+      <p class="stat">{{ usage.messages_all }}</p>
+      <p class="muted">All time</p>
+    </div>
+    <div>
+      <p class="stat">{{ usage.via.type }}</p>
+      <p class="muted">Typed this month</p>
+    </div>
+    <div>
+      <p class="stat">{{ usage.via.voice }}</p>
+      <p class="muted">Voice this month</p>
+    </div>
+  </div>
+  <p class="muted"><a href="/usage/conversations">By thread</a> · <a href="/usage/models">By model</a></p>
+  <h2>Threads</h2>
+  <table class="ledger">
+    <thead>
+      <tr><th>Thread</th><th>Month</th><th>All</th><th>Model</th></tr>
+    </thead>
+    <tbody>
+      {% for row in by_convo %}
+      <tr>
+        <td><a href="/?c={{ row.id }}">{{ row.title or "Untitled" }}</a></td>
+        <td>{{ row.month }}</td>
+        <td>{{ row.all }}</td>
+        <td>{{ row.model_id }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="4">No messages yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <h2>Models</h2>
+  <table class="ledger">
+    <thead>
+      <tr><th>Model</th><th>Month</th><th>All</th></tr>
+    </thead>
+    <tbody>
+      {% for row in by_model %}
+      <tr>
+        <td>{{ row.model_id }}</td>
+        <td>{{ row.month }}</td>
+        <td>{{ row.all }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="3">No messages yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

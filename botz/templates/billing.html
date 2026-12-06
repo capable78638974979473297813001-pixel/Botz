@@ -1,0 +1,44 @@
+{% extends "app.html" %}
+{% block title %}Billing · Botz{% endblock %}
+{% block main %}
+<div class="page">
+  <header class="page-head">
+    <h1>Billing</h1>
+    <p class="lede">{{ plan.name }} at ${{ plan.price_usd }}/mo. Recorded, not charged in v1.</p>
+  </header>
+  <table class="ledger">
+    <tbody>
+      <tr><th>Plan</th><td>{{ plan.name }} · <a href="/billing/plans">Change</a></td></tr>
+      <tr><th>Price</th><td>${{ plan.price_usd }} / month</td></tr>
+      <tr>
+        <th>Messages</th>
+        <td>
+          {{ usage.messages_this_month }}
+          {% if usage.max_monthly_messages %} / {{ usage.max_monthly_messages }}{% else %} · no cap{% endif %}
+          · <a href="/usage">Usage</a>
+        </td>
+      </tr>
+      <tr><th>Invoices</th><td>{{ invoice_count }} · <a href="/billing/invoices">Ledger</a></td></tr>
+    </tbody>
+  </table>
+  <h2>Recent invoices</h2>
+  <table class="ledger">
+    <thead>
+      <tr><th>Period</th><th>Plan</th><th>Amount</th><th>When</th></tr>
+    </thead>
+    <tbody>
+      {% for item in invoices %}
+      <tr>
+        <td><a href="/billing/invoices/{{ item.id }}">{{ item.period }}</a></td>
+        <td>{{ item.plan }}</td>
+        <td>${{ item.amount_usd }}</td>
+        <td>{{ item.created_at|whenlong }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="4">None yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <p class="muted"><a href="/help/billing">Billing help</a> · <a href="/billing/plans">Plans</a></p>
+</div>
+{% endblock %}

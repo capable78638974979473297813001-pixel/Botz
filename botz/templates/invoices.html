@@ -1,0 +1,29 @@
+{% extends "app.html" %}
+{% block title %}Invoices · Botz{% endblock %}
+{% block main %}
+<div class="page">
+  <header class="page-head">
+    <h1>Invoices</h1>
+    <p class="lede">{{ invoices|length }} recorded. Not charged in v1.</p>
+  </header>
+  <table class="ledger">
+    <thead>
+      <tr><th>Period</th><th>Plan</th><th>Amount</th><th>Note</th><th>When</th></tr>
+    </thead>
+    <tbody>
+      {% for item in invoices %}
+      <tr>
+        <td><a href="/billing/invoices/{{ item.id }}">{{ item.period }}</a></td>
+        <td>{{ item.plan }}</td>
+        <td>${{ item.amount_usd }}</td>
+        <td>{{ item.note }}</td>
+        <td>{{ item.created_at|whenlong }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5">None yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <p class="muted"><a href="/billing">Billing</a></p>
+</div>
+{% endblock %}

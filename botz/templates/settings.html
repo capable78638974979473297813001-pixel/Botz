@@ -1,0 +1,38 @@
+{% extends "app.html" %}
+{% block title %}Settings · Botz{% endblock %}
+{% block main %}
+<div class="page">
+  <header class="page-head">
+    <h1>Settings</h1>
+    <p class="lede">Defaults for new threads and the microphone.</p>
+  </header>
+  <table class="ledger">
+    <tbody>
+      <tr>
+        <th>Name</th>
+        <td>{{ settings.display_name or "—" }} · <a href="/account">Account</a></td>
+      </tr>
+      <tr>
+        <th>Default model</th>
+        <td>{{ settings.default_model or "openai/gpt-4o-mini" }} · <a href="/settings/model">Change</a></td>
+      </tr>
+      <tr>
+        <th>Voice input</th>
+        <td>{% if settings.voice_input %}On{% else %}Off{% endif %} · <a href="/settings/voice">Change</a></td>
+      </tr>
+      <tr>
+        <th>Speak replies</th>
+        <td>{% if settings.speak_replies %}On{% else %}Off{% endif %} · <a href="/settings/voice">Change</a></td>
+      </tr>
+      <tr>
+        <th>Custom models</th>
+        <td><a href="/models/custom">Add an id</a></td>
+      </tr>
+      <tr>
+        <th>Plan</th>
+        <td>{{ plan.name }} · <a href="/billing/plans">Billing</a></td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+{% endblock %}

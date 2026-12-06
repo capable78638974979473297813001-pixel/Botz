@@ -1,0 +1,26 @@
+{% extends "app.html" if user else "public.html" %}
+{% block title %}Contact · Botz{% endblock %}
+{% block main %}
+<div class="page narrow">
+  <header class="page-head">
+    <h1>Contact</h1>
+    <p class="lede">The note is stored on this host. There is no ticket number.</p>
+  </header>
+  {% if sent %}
+  <p class="banner ok">Stored.</p>
+  {% endif %}
+  <section class="panel wide">
+    <form method="post" action="/contact">
+      <label>
+        Email
+        <input name="email" type="email" required autocomplete="email" value="{{ user.email if user else '' }}" />
+      </label>
+      <label>
+        Note
+        <textarea name="body" rows="6" required minlength="8"></textarea>
+      </label>
+      <button type="submit">Store note</button>
+    </form>
+  </section>
+</div>
+{% endblock %}
