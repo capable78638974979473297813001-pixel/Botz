@@ -1,0 +1,24 @@
+{% extends "app.html" %}
+{% block title %}Voice · Settings · Botz{% endblock %}
+{% block main %}
+<div class="page narrow">
+  <header class="page-head">
+    <h1>Voice</h1>
+    <p class="lede">The microphone is optional. If the browser blocks it, type.</p>
+  </header>
+  <section class="panel wide">
+    <form method="post" action="/settings/voice">
+      <label class="radio">
+        <input type="checkbox" name="voice_input" {% if settings.voice_input %}checked{% endif %} />
+        <span>Show the microphone on chat</span>
+      </label>
+      <label class="radio">
+        <input type="checkbox" name="speak_replies" {% if settings.speak_replies %}checked{% endif %} />
+        <span>Speak replies</span>
+      </label>
+      <button type="submit">Save</button>
+    </form>
+    <p class="muted"><a href="/help/voice">Voice help</a> · <a href="/settings">Settings</a></p>
+  </section>
+</div>
+{% endblock %}

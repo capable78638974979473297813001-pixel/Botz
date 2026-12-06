@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block body_class %}desk{% block room %}{% endblock %}{% endblock %}
+{% block chrome %}{% endblock %}
+{% block content %}
+<div class="shell">
+  <aside class="spine">
+    <a class="wordmark" href="/">Botz</a>
+    <div class="tabs" id="tabs" aria-label="Conversations">
+      <form id="start-another" method="post" action="/another">
+        <button class="slip fresh" type="submit" id="another">New</button>
+      </form>
+      {% for slip in slips %}
+      <a
+        class="slip{% if slip.active %} on{% endif %}"
+        href="/?c={{ slip.id }}"
+        data-id="{{ slip.id }}"
+      >
+        <span class="slip-title">{{ slip.title or "Untitled" }}</span>
+        <time datetime="{{ slip.updated_at }}">{{ slip.when }}</time>
+      </a>
+      {% endfor %}
+    </div>
+    <nav class="desk-nav" aria-label="Desk">
+      <a href="/" class="{% if here == '/' %}on{% endif %}">Chat</a>
+      <a href="/conversations" class="{% if here.startswith('/conversations') %}on{% endif %}">Conversations</a>
+      <a href="/archive" class="{% if here == '/archive' %}on{% endif %}">Archive</a>
+      <a href="/search" class="{% if here == '/search' %}on{% endif %}">Search</a>
+      <a href="/usage" class="{% if here.startswith('/usage') %}on{% endif %}">Usage</a>
+      <a href="/billing" class="{% if here.startswith('/billing') %}on{% endif %}">Billing</a>
+      <a href="/models" class="{% if here.startswith('/models') %}on{% endif %}">Models</a>
+      <a href="/settings" class="{% if here.startswith('/settings') %}on{% endif %}">Settings</a>
+      <a href="/account" class="{% if here.startswith('/account') %}on{% endif %}">Account</a>
+      <a href="/notices" class="{% if here.startswith('/notices') %}on{% endif %}">
+        Notices{% if unread %} <span class="count">{{ unread }}</span>{% endif %}
+      </a>
+      <a href="/help" class="{% if here.startswith('/help') %}on{% endif %}">Help</a>
+    </nav>
+    <form class="signout-row" method="post" action="/signout">
+      <button class="ghost" type="submit">Sign out</button>
+    </form>
+  </aside>
+  <div class="work">
+    {% block main %}{% endblock %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,35 @@
+{% extends "app.html" if user else "public.html" %}
+{% block title %}Status · Botz{% endblock %}
+{% block main %}
+<div class="page">
+  <header class="page-head">
+    <h1>Status</h1>
+    <p class="lede">{{ stamp }}</p>
+  </header>
+  <table class="ledger">
+    <tbody>
+      <tr>
+        <th>This host</th>
+        <td>{% if host_ok %}Up{% else %}Down{% endif %}</td>
+      </tr>
+      <tr>
+        <th>Chat</th>
+        <td>Signed-in accounts, type and optional voice</td>
+      </tr>
+      <tr>
+        <th>History</th>
+        <td>Threads on the account</td>
+      </tr>
+      <tr>
+        <th>Plans</th>
+        <td>Starter $15 · Pro $45 · Enterprise $200</td>
+      </tr>
+      <tr>
+        <th>Payments</th>
+        <td>Recorded. Not charged in v1.</td>
+      </tr>
+    </tbody>
+  </table>
+  <p class="muted"><a href="/health">/health</a> · <a href="/help">Help</a></p>
+</div>
+{% endblock %}

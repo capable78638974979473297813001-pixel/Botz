@@ -162,7 +162,10 @@
       setCurrent(body.conversation_id);
       paintSlips(body.conversations || [], body.conversation_id);
       markUrl(body.conversation_id);
-      if (how === "voice" && reply && window.BotzVoice) {
+      var speak =
+        how === "voice" ||
+        document.body.getAttribute("data-speak") === "1";
+      if (speak && reply && window.BotzVoice) {
         window.BotzVoice.speak(reply);
       }
     } catch (err) {

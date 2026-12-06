@@ -1,0 +1,29 @@
+{% extends "app.html" %}
+{% block title %}Account · Botz{% endblock %}
+{% block main %}
+<div class="page">
+  <header class="page-head">
+    <h1>Account</h1>
+    <p class="lede">{{ user.email }} · {{ plan.name }} · opened {{ user.created_at|whenlong }}</p>
+  </header>
+  <form method="post" action="/account/name" class="panel wide">
+    <label>
+      Name on the desk
+      <input name="display_name" type="text" value="{{ settings.display_name }}" maxlength="80" />
+    </label>
+    <button type="submit">Save name</button>
+  </form>
+  <table class="ledger">
+    <tbody>
+      <tr><th>Email</th><td>{{ user.email }} · <a href="/account/email">Change</a></td></tr>
+      <tr><th>Password</th><td><a href="/account/password">Change</a></td></tr>
+      <tr><th>Session</th><td><a href="/account/session">This browser</a></td></tr>
+      <tr><th>Plan</th><td>{{ plan.name }} ${{ plan.price_usd }}/mo · <a href="/billing/plans">Change</a></td></tr>
+      <tr><th>Threads</th><td>{{ thread_count }} · <a href="/conversations">List</a></td></tr>
+      <tr><th>Messages this month</th><td>{{ usage.messages_this_month }}{% if usage.max_monthly_messages %} / {{ usage.max_monthly_messages }}{% endif %} · <a href="/usage">Usage</a></td></tr>
+      <tr><th>Export</th><td><a href="/account/export">JSON</a></td></tr>
+      <tr><th>Delete</th><td><a href="/account/delete">Remove this account</a></td></tr>
+    </tbody>
+  </table>
+</div>
+{% endblock %}

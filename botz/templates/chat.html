@@ -1,12 +1,17 @@
-{% extends "base.html" %}
-{% block title %}Botz{% endblock %}
-{% block body_class %}room{% endblock %}
-{% block chrome %}{% endblock %}
-{% block content %}
-<div class="rail" id="rail" aria-hidden="true"></div>
-<header class="mast">
-  <a class="wordmark" href="/">Botz</a>
-  <nav>
+{% extends "app.html" %}
+{% block title %}{% if conversation.title %}{{ conversation.title }} · {% endif %}Botz{% endblock %}
+{% block room %} room{% endblock %}
+{% block main %}
+<header class="thread-head">
+  <div>
+    <h1>{{ conversation.title or "Untitled" }}</h1>
+    <p class="meta">
+      {{ conversation.model_id }}
+      · {{ conversation.updated_at|whenlong }}
+      · {{ usage.messages_this_month }}{% if usage.max_monthly_messages %}/{{ usage.max_monthly_messages }}{% endif %} this month
+    </p>
+  </div>
+  <nav class="thread-tools">
     <label class="model-pick">
       <span class="sr">Model</span>
       <select id="model" name="model_id" form="talk" aria-label="Model">
@@ -15,32 +20,16 @@
         {% endfor %}
       </select>
     </label>
+    <a href="/conversations">All</a>
     <a href="/pricing">{{ user.plan }}</a>
-    <form class="inline" method="post" action="/signout">
-      <button class="ghost" type="submit">Sign out</button>
-    </form>
   </nav>
 </header>
-<aside class="tabs" id="tabs" aria-label="Conversations">
-  <form id="start-another" method="post" action="/another">
-    <button class="slip fresh" type="submit" id="another">another</button>
-  </form>
-  {% for slip in slips %}
-  <a
-    class="slip{% if slip.active %} on{% endif %}"
-    href="/?c={{ slip.id }}"
-    data-id="{{ slip.id }}"
-  >
-    <span class="slip-title">{{ slip.title or "—" }}</span>
-    <time datetime="{{ slip.updated_at }}">{{ slip.when }}</time>
-  </a>
-  {% endfor %}
-</aside>
 <div id="log" class="sheet{% if not messages %} empty{% endif %}" role="log" aria-live="polite">{% for msg in messages %}
   <div class="line {% if msg.role == 'user' %}you{% else %}botz{% endif %}">{{ msg.content }}</div>
 {% endfor %}</div>
+<p id="status" class="status" role="status"></p>
 <form id="talk" class="trough" method="post" action="/talk">
-  <button id="mic" type="button" aria-label="Voice" aria-pressed="false">
+  <button id="mic" type="button" aria-label="Voice" aria-pressed="false"{% if not settings.voice_input %} hidden{% endif %}>
     <span class="mic-dot"></span>
   </button>
   <textarea
@@ -55,9 +44,8 @@
   <input type="hidden" name="conversation_id" id="conversation_id" value="{{ conversation.id }}" />
   <button class="send" type="submit" aria-label="Send">Send</button>
 </form>
-<p id="status" class="status" role="status"></p>
 {% endblock %}
 {% block scripts %}
-<script src="/static/voice.js?v=0.7.1"></script>
-<script src="/static/chat.js?v=0.7.1"></script>
+<script src="/static/voice.js?v=0.8"></script>
+<script src="/static/chat.js?v=0.8"></script>
 {% endblock %}

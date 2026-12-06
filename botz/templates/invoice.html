@@ -1,0 +1,21 @@
+{% extends "app.html" %}
+{% block title %}Invoice {{ invoice.period }} · Botz{% endblock %}
+{% block main %}
+<div class="page">
+  <header class="page-head">
+    <h1>Invoice {{ invoice.id }}</h1>
+    <p class="lede">{{ invoice.period }} · recorded {{ invoice.created_at|whenlong }}</p>
+  </header>
+  <table class="ledger">
+    <tbody>
+      <tr><th>Account</th><td>{{ user.email }}</td></tr>
+      <tr><th>Plan</th><td>{{ invoice.plan }}</td></tr>
+      <tr><th>Amount</th><td>${{ invoice.amount_usd }}</td></tr>
+      <tr><th>Period</th><td>{{ invoice.period }}</td></tr>
+      <tr><th>Note</th><td>{{ invoice.note }}</td></tr>
+      <tr><th>Status</th><td>Recorded. Not charged in v1.</td></tr>
+    </tbody>
+  </table>
+  <p class="muted"><a href="/billing/invoices">All invoices</a> · <a href="/billing">Billing</a></p>
+</div>
+{% endblock %}

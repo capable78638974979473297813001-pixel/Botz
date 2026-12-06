@@ -1,0 +1,26 @@
+{% extends "app.html" %}
+{% block title %}Usage by model · Botz{% endblock %}
+{% block main %}
+<div class="page">
+  <header class="page-head">
+    <h1>Usage by model</h1>
+    <p class="lede"><a href="/usage">Usage</a> · <a href="/usage/conversations">By thread</a></p>
+  </header>
+  <table class="ledger">
+    <thead>
+      <tr><th>Model</th><th>Month</th><th>All</th></tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td>{{ row.model_id }}</td>
+        <td>{{ row.month }}</td>
+        <td>{{ row.all }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="3">No messages yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

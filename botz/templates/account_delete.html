@@ -1,0 +1,20 @@
+{% extends "app.html" %}
+{% block title %}Delete account · Botz{% endblock %}
+{% block main %}
+<div class="page narrow">
+  <header class="page-head">
+    <h1>Delete account</h1>
+    <p class="lede">Removes this account, threads, invoices, and notices from this host.</p>
+  </header>
+  <section class="panel wide">
+    <form method="post" action="/account/delete">
+      <label>
+        Password
+        <input name="password" type="password" required autocomplete="current-password" />
+      </label>
+      <button type="submit">Delete account</button>
+    </form>
+    <p class="muted"><a href="/account">Account</a> · <a href="/account/export">Export first</a></p>
+  </section>
+</div>
+{% endblock %}

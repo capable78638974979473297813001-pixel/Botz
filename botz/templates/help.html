@@ -1,0 +1,51 @@
+{% extends "app.html" if user else "public.html" %}
+{% block title %}{% if article %}{{ article[1] }} · {% endif %}Help · Botz{% endblock %}
+{% block main %}
+<div class="page split">
+  <nav class="index-col" aria-label="Help">
+    <h1>Help</h1>
+    <ul class="quiet-list">
+      {% for item in articles %}
+      <li>
+        <a href="/help/{{ item[0] }}" class="{% if article and article[0] == item[0] %}on{% endif %}">{{ item[1] }}</a>
+      </li>
+      {% endfor %}
+      <li><a href="/privacy">Privacy</a></li>
+      <li><a href="/terms">Terms</a></li>
+      <li><a href="/contact">Contact</a></li>
+      <li><a href="/status">Status</a></li>
+    </ul>
+  </nav>
+  <article class="article">
+    {% if article %}
+    <header class="page-head">
+      <h1>{{ article[1] }}</h1>
+      <p class="lede">{{ article[2] }}</p>
+    </header>
+    <ul class="prose">
+      {% for line in article[3] %}
+      <li>{{ line }}</li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <header class="page-head">
+      <h1>Help</h1>
+      <p class="lede">Pages for the account, the chat, and the plan.</p>
+    </header>
+    <table class="ledger">
+      <thead>
+        <tr><th>Page</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for item in articles %}
+        <tr>
+          <td><a href="/help/{{ item[0] }}">{{ item[1] }}</a></td>
+          <td>{{ item[2] }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+  </article>
+</div>
+{% endblock %}

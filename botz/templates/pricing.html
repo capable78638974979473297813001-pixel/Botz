@@ -1,10 +1,11 @@
-{% extends "base.html" %}
+{% extends "app.html" if user and desk is defined else "public.html" %}
 {% block title %}Plans · Botz{% endblock %}
-{% block body_class %}gate{% endblock %}
-{% block content %}
-<div class="rail" aria-hidden="true"></div>
-<div class="price-wrap">
-  <h1>Plans</h1>
+{% block main %}
+<div class="page">
+  <header class="page-head">
+    <h1>Plans</h1>
+    <p class="lede">Starter $15 · Pro $45 · Enterprise $200. Recorded on the account. Not charged in v1.</p>
+  </header>
   <div class="price-grid">
     {% for plan in plans %}
     <div class="panel plan-card {% if current_plan == plan.id %}current{% endif %}">
@@ -30,5 +31,28 @@
     </div>
     {% endfor %}
   </div>
+  <table class="ledger">
+    <thead>
+      <tr>
+        <th></th>
+        {% for plan in plans %}<th>{{ plan.name }}</th>{% endfor %}
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <th>Price</th>
+        {% for plan in plans %}<td>${{ plan.price_usd }}</td>{% endfor %}
+      </tr>
+      <tr>
+        <th>Messages / month</th>
+        {% for plan in plans %}<td>{% if plan.max_monthly_builds %}{{ plan.max_monthly_builds }}{% else %}Unlimited{% endif %}</td>{% endfor %}
+      </tr>
+      <tr>
+        <th>Models</th>
+        {% for plan in plans %}<td>Any</td>{% endfor %}
+      </tr>
+    </tbody>
+  </table>
+  <p class="muted"><a href="/help/plans">Plan limits</a> · <a href="/help/billing">Billing</a></p>
 </div>
 {% endblock %}

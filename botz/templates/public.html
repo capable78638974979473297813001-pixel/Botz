@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block body_class %}public{% endblock %}
+{% block content %}
+<div class="public-body">
+  {% block main %}{% endblock %}
+</div>
+<footer class="colophon">
+  <a href="/">Home</a>
+  <a href="/plans">Plans</a>
+  <a href="/signin">Sign in</a>
+  <a href="/signup">Create account</a>
+  <a href="/help">Help</a>
+  <a href="/help/start">Start</a>
+  <a href="/help/chat">Chat</a>
+  <a href="/help/voice">Voice</a>
+  <a href="/help/history">History</a>
+  <a href="/help/plans">Plan limits</a>
+  <a href="/help/models">Models</a>
+  <a href="/help/usage">Usage</a>
+  <a href="/help/billing">Billing</a>
+  <a href="/help/account">Account</a>
+  <a href="/privacy">Privacy</a>
+  <a href="/terms">Terms</a>
+  <a href="/contact">Contact</a>
+  <a href="/status">Status</a>
+  <a href="/forgot">Forgot password</a>
+</footer>
+{% endblock %}

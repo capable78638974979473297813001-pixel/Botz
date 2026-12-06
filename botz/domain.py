@@ -1,4 +1,4 @@
-"""Domain types for users, plans, and conversations."""
+"""Domain types for users, plans, conversations, and the rest of the desk."""
 
 from __future__ import annotations
 
@@ -17,6 +17,17 @@ class User:
     password_hash: str
     plan: PlanId
     created_at: str
+    display_name: str = ""
+    default_model: str = ""
+
+
+@dataclass(frozen=True)
+class Settings:
+    user_id: str
+    display_name: str
+    default_model: str
+    voice_input: bool
+    speak_replies: bool
 
 
 @dataclass(frozen=True)
@@ -39,6 +50,7 @@ class Conversation:
     title: str
     created_at: str
     updated_at: str
+    archived_at: str | None = None
 
 
 @dataclass(frozen=True)
@@ -48,6 +60,44 @@ class Message:
     role: MessageRole
     content: str
     via: MessageVia
+    created_at: str
+
+
+@dataclass(frozen=True)
+class Invoice:
+    id: str
+    user_id: str
+    plan: PlanId
+    amount_usd: int
+    period: str
+    note: str
+    created_at: str
+
+
+@dataclass(frozen=True)
+class Notice:
+    id: str
+    user_id: str
+    title: str
+    body: str
+    created_at: str
+    read_at: str | None = None
+
+
+@dataclass(frozen=True)
+class CustomModel:
+    id: str
+    user_id: str
+    model_id: str
+    label: str
+    created_at: str
+
+
+@dataclass(frozen=True)
+class ContactNote:
+    id: str
+    email: str
+    body: str
     created_at: str
 
 

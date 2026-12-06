@@ -1,27 +1,49 @@
-{% extends "base.html" %}
+{% extends "public.html" %}
 {% block title %}Botz{% endblock %}
-{% block body_class %}gate{% endblock %}
-{% block chrome %}{% endblock %}
-{% block content %}
-<div class="rail" aria-hidden="true"></div>
-<header class="mast">
-  <a class="wordmark" href="/">Botz</a>
-  <nav>
-    <a href="/pricing">Plans</a>
-    <a href="/signin">Sign in</a>
-    <a class="solid" href="/signup">Create account</a>
-  </nav>
-</header>
-<div class="gate-body">
-  <div class="gate-card">
+{% block main %}
+<div class="home-grid">
+  <section class="home-entry">
     <p class="wordmark big">Botz</p>
     <div class="gate-actions">
       <a href="/signin">Sign in</a>
       <a class="solid" href="/signup">Create account</a>
     </div>
-    <p class="gate-plans">
-      <a href="/pricing">Starter $15 · Pro $45 · Enterprise $200</a>
-    </p>
-  </div>
+    <dl class="home-facts">
+      <div>
+        <dt>Chat</dt>
+        <dd>Type. Optional voice.</dd>
+      </div>
+      <div>
+        <dt>History</dt>
+        <dd>Threads stay on the account.</dd>
+      </div>
+      <div>
+        <dt>Plans</dt>
+        <dd>Starter $15 · Pro $45 · Enterprise $200</dd>
+      </div>
+    </dl>
+  </section>
+  <section class="home-ledger">
+    <h1>Plans</h1>
+    <table class="ledger">
+      <thead>
+        <tr>
+          <th>Plan</th>
+          <th>Month</th>
+          <th>Messages</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for plan in plans %}
+        <tr>
+          <td><a href="/signup">{{ plan.name }}</a></td>
+          <td>${{ plan.price_usd }}</td>
+          <td>{% if plan.max_monthly_builds %}{{ plan.max_monthly_builds }}{% else %}Unlimited{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <p class="muted"><a href="/plans">Plan page</a> · <a href="/help/start">Start</a> · <a href="/help">Help</a></p>
+  </section>
 </div>
 {% endblock %}

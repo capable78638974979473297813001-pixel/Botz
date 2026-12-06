@@ -1,0 +1,26 @@
+{% extends "app.html" %}
+{% block title %}Notices · Botz{% endblock %}
+{% block main %}
+<div class="page">
+  <header class="page-head">
+    <h1>Notices</h1>
+    <p class="lede">{{ notices|length }} stored. Unread: {{ unread }}.</p>
+  </header>
+  <table class="ledger">
+    <thead>
+      <tr><th>Title</th><th>When</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for item in notices %}
+      <tr>
+        <td><a href="/notices/{{ item.id }}">{{ item.title }}</a> — {{ item.body }}</td>
+        <td>{{ item.created_at|whenlong }}</td>
+        <td>{% if item.read_at %}read{% else %}unread{% endif %}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="3">None yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

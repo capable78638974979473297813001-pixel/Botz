@@ -257,6 +257,13 @@ def test_signed_in_user_survives_empty_database(client, stub_llm):
     from botz import store
 
     with store._connect() as conn:
+        conn.execute("DELETE FROM messages")
+        conn.execute("DELETE FROM conversations")
+        conn.execute("DELETE FROM invoices")
+        conn.execute("DELETE FROM notices")
+        conn.execute("DELETE FROM settings")
+        conn.execute("DELETE FROM custom_models")
+        conn.execute("DELETE FROM reset_tokens")
         conn.execute("DELETE FROM users")
     home = client.get("/")
     assert home.status_code == 200

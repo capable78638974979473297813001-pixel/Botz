@@ -1,0 +1,26 @@
+{% extends "app.html" %}
+{% block title %}Session · Account · Botz{% endblock %}
+{% block main %}
+<div class="page">
+  <header class="page-head">
+    <h1>Session</h1>
+    <p class="lede">One httpOnly cookie on this browser. Sign out clears it.</p>
+  </header>
+  <table class="ledger">
+    <tbody>
+      <tr><th>Account</th><td>{{ user.email }}</td></tr>
+      <tr><th>Cookie</th><td>botz_session</td></tr>
+      <tr><th>SameSite</th><td>Lax</td></tr>
+      <tr>
+        <th>Sign out</th>
+        <td>
+          <form class="inline" method="post" action="/signout">
+            <button class="text-btn" type="submit">Sign out</button>
+          </form>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+  <p class="muted"><a href="/account">Account</a> · <a href="/help/account">Help</a></p>
+</div>
+{% endblock %}

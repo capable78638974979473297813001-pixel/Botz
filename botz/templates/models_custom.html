@@ -1,0 +1,45 @@
+{% extends "app.html" %}
+{% block title %}Custom models · Botz{% endblock %}
+{% block main %}
+<div class="page">
+  <header class="page-head">
+    <h1>Custom model id</h1>
+    <p class="lede">Any OpenRouter id, for example anthropic/claude-3.5-sonnet.</p>
+  </header>
+  <section class="panel wide">
+    <form method="post" action="/models/custom">
+      <label>
+        Model id
+        <input name="model_id" type="text" required placeholder="openai/gpt-4o-mini" />
+      </label>
+      <label>
+        Label
+        <input name="label" type="text" maxlength="60" />
+      </label>
+      <button type="submit">Add</button>
+    </form>
+  </section>
+  <table class="ledger">
+    <thead>
+      <tr><th>Id</th><th>Label</th><th>Added</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for item in custom %}
+      <tr>
+        <td>{{ item.model_id }}</td>
+        <td>{{ item.label or "—" }}</td>
+        <td>{{ item.created_at|whenlong }}</td>
+        <td>
+          <form method="post" action="/models/custom/{{ item.id }}/delete">
+            <button class="text-btn" type="submit">Remove</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="4">None yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <p class="muted"><a href="/models">Catalog</a> · <a href="/settings/model">Default</a></p>
+</div>
+{% endblock %}

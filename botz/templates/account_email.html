@@ -1,0 +1,24 @@
+{% extends "app.html" %}
+{% block title %}Email · Account · Botz{% endblock %}
+{% block main %}
+<div class="page narrow">
+  <header class="page-head">
+    <h1>Email</h1>
+    <p class="lede">Current: {{ user.email }}</p>
+  </header>
+  <section class="panel wide">
+    <form method="post" action="/account/email">
+      <label>
+        New email
+        <input name="email" type="email" required autocomplete="email" />
+      </label>
+      <label>
+        Password
+        <input name="password" type="password" required autocomplete="current-password" />
+      </label>
+      <button type="submit">Save email</button>
+    </form>
+    <p class="muted"><a href="/account">Account</a></p>
+  </section>
+</div>
+{% endblock %}

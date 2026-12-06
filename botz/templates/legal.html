@@ -1,0 +1,13 @@
+{% extends "app.html" if user else "public.html" %}
+{% block title %}{{ heading }} · Botz{% endblock %}
+{% block main %}
+<div class="page">
+  <header class="page-head">
+    <h1>{{ heading }}</h1>
+  </header>
+  {% for para in paragraphs %}
+  <p class="prose-p">{{ para }}</p>
+  {% endfor %}
+  <p class="muted"><a href="/help">Help</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/contact">Contact</a></p>
+</div>
+{% endblock %}

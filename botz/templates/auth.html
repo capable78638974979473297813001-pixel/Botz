@@ -1,22 +1,8 @@
-{% extends "base.html" %}
+{% extends "public.html" %}
 {% block title %}{% if mode == "signup" %}Create account{% else %}Sign in{% endif %} · Botz{% endblock %}
-{% block body_class %}gate{% endblock %}
-{% block chrome %}{% endblock %}
-{% block content %}
-<div class="rail" aria-hidden="true"></div>
-<header class="mast">
-  <a class="wordmark" href="/">Botz</a>
-  <nav>
-    <a href="/pricing">Plans</a>
-    {% if mode == "signup" %}
-    <a href="/signin">Sign in</a>
-    {% else %}
-    <a class="solid" href="/signup">Create account</a>
-    {% endif %}
-  </nav>
-</header>
-<div class="gate-body">
-  <section class="panel">
+{% block main %}
+<div class="home-grid">
+  <section class="panel wide">
     {% if mode == "signup" %}
     <h1>Create account</h1>
     <form method="post" action="/signup">
@@ -33,13 +19,13 @@
         {% for plan in plans %}
         <label class="radio">
           <input type="radio" name="plan" value="{{ plan.id }}" required {% if plan.id == "starter" %}checked{% endif %} />
-          <span>{{ plan.name }} · ${{ plan.price_usd }}/mo</span>
+          <span>{{ plan.name }} · ${{ plan.price_usd }}/mo · {% if plan.max_monthly_builds %}{{ plan.max_monthly_builds }} messages{% else %}Unlimited{% endif %}</span>
         </label>
         {% endfor %}
       </fieldset>
       <button type="submit">Create account</button>
     </form>
-    <p class="muted"><a href="/signin">Sign in</a></p>
+    <p class="muted"><a href="/signin">Sign in</a> · <a href="/plans">Plans</a></p>
     {% else %}
     <h1>Sign in</h1>
     <form method="post" action="/signin">
@@ -53,8 +39,31 @@
       </label>
       <button type="submit">Sign in</button>
     </form>
-    <p class="muted"><a href="/signup">Create an account</a></p>
+    <p class="muted"><a href="/signup">Create an account</a> · <a href="/forgot">Forgot password</a></p>
     {% endif %}
+  </section>
+  <section>
+    <h1>Plans</h1>
+    <table class="ledger">
+      <thead>
+        <tr><th>Plan</th><th>Month</th><th>Messages</th></tr>
+      </thead>
+      <tbody>
+        {% for plan in plans %}
+        <tr>
+          <td>{{ plan.name }}</td>
+          <td>${{ plan.price_usd }}</td>
+          <td>{% if plan.max_monthly_builds %}{{ plan.max_monthly_builds }}{% else %}Unlimited{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <ul class="quiet-list">
+      <li><a href="/help/start">Start</a></li>
+      <li><a href="/help/account">Account</a></li>
+      <li><a href="/privacy">Privacy</a></li>
+      <li><a href="/terms">Terms</a></li>
+    </ul>
   </section>
 </div>
 {% endblock %}

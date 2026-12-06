@@ -83,6 +83,29 @@ def test_messages_roundtrip():
     assert store.get_conversation(convo.id).title == "Hello."
 
 
+def test_archive_settings_search_and_invoices():
+    user = _user()
+    convo = store.create_conversation(user.id)
+    store.add_message(convo.id, "user", "A line to find later.")
+    store.archive_conversation(convo.id, archived=True)
+    assert store.list_conversations(user.id) == []
+    held = store.list_conversations(user.id, archived=True)
+    assert [item.id for item in held] == [convo.id]
+    store.archive_conversation(convo.id, archived=False)
+    assert store.list_conversations(user.id)[0].id == convo.id
+    hits = store.search_messages(user.id, "find later")
+    assert hits and hits[0]["content"] == "A line to find later."
+    settings = store.update_settings(
+        user.id, display_name="Ada", default_model="openai/gpt-4o", speak_replies=True
+    )
+    assert settings.display_name == "Ada"
+    assert settings.speak_replies is True
+    invoices = store.list_invoices(user.id)
+    assert invoices and invoices[0].amount_usd == 15
+    notices = store.list_notices(user.id)
+    assert notices and notices[0].title == "Account"
+
+
 def test_unknown_conversation():
     with pytest.raises(NotFoundError):
         store.get_conversation("missing")
